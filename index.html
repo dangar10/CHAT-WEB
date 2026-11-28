@@ -4,62 +4,97 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CHATDGP: chats privados con código, sin correo</title>
-<meta name="description" content="CHATDGP es una web de chats privados: crea un chat y comparte su código, o entra con el código de un amigo. Solo necesitas un nombre y una contraseña, sin correo electrónico.">
+<meta name="description" content="CHATDGP es una web de chats privados: crea un chat y comparte su código, o entra con el código de un amigo. Envía mensajes, emojis e imágenes. Solo necesitas un nombre y una contraseña, sin correo electrónico.">
 <meta property="og:site_name" content="CHATDGP">
 <meta property="og:title" content="CHATDGP: chats privados con código, sin correo">
 <meta property="og:description" content="Crea un chat y comparte su código. Solo necesitas un nombre y una contraseña.">
 <meta property="og:type" content="website">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"CHATDGP","alternateName":"CHAT DGP","url":"https://chat-web-fqzl.onrender.com/"}</script>
 <style>
-:root{--bg:#f5f7fa;--panel:#fff;--tx:#14202e;--tx2:#5b6877;--ac:#0b7a63;--acx:#fff;--bd:#dde3ea;--me:#d8f3ea;--err:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#10161d;--panel:#18212b;--tx:#e8eef4;--tx2:#9aa8b6;--ac:#3cc9a5;--acx:#06251d;--bd:#2a3644;--me:#1d4a40;--err:#ff8a80}}
+:root{--bg:#f3f8f7;--bg2:#e6f1ff;--panel:#fff;--tx:#14202e;--tx2:#5b6877;--ac:#0b7a63;--acx:#fff;--bd:#dde3ea;--me:#c9f2e4;--me2:#aee8d4;--err:#b3261e;--sh:0 6px 18px rgba(20,32,46,.12)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e151c;--bg2:#13222e;--panel:#18212b;--tx:#e8eef4;--tx2:#9aa8b6;--ac:#3cc9a5;--acx:#06251d;--bd:#2a3644;--me:#1d4a40;--me2:#17695a;--err:#ff8a80;--sh:0 6px 18px rgba(0,0,0,.4)}}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{margin:0;color:var(--tx);font:16px/1.45 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);background:linear-gradient(125deg,var(--bg),var(--bg2),var(--bg));background-size:300% 300%;animation:bgmove 20s ease infinite}
+@keyframes bgmove{50%{background-position:100% 50%}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:scale(.8) translateY(10px)}}
+@keyframes slideup{from{opacity:0;transform:translateY(12px)}}
+@keyframes slidedown{from{opacity:0;transform:translateY(-8px)}}
+@keyframes wave{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(-14deg)}20%{transform:rotate(12deg)}30%{transform:rotate(-8deg)}40%{transform:rotate(6deg)}}
+@keyframes beat{30%{transform:scale(1.7)}60%{transform:scale(.9)}}
+@keyframes burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.3)}100%{opacity:0;transform:translate(-50%,-130%) scale(1)}}
 .wrap{max-width:560px;margin:0 auto;padding:20px 16px}
+section:not(.hidden){animation:fade .35s}
 h1{font-size:30px;margin:8px 0 6px}
 h2{font-size:18px;margin:24px 0 8px}
+.logo{display:inline-block;transform-origin:70% 70%;animation:wave 2.6s ease-in-out infinite}
 p{margin:0 0 12px;color:var(--tx2)}
-.card{background:var(--panel);border:1px solid var(--bd);border-radius:14px;padding:18px}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:var(--sh);animation:rise .5s both}
 label{display:block;font-size:14px;margin:12px 0 4px}
-input,textarea{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+input,textarea{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;transition:border-color .2s,box-shadow .2s}
+input:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(11,122,99,.25)}
+button,a,input{touch-action:manipulation}
 button{font:inherit;cursor:pointer}
-.btn{background:var(--ac);color:var(--acx);border:0;border-radius:10px;padding:11px 18px;font-weight:600}
+.btn{display:inline-block;background:var(--ac);color:var(--acx);border:0;border-radius:12px;padding:11px 18px;font-weight:600;transition:transform .15s,box-shadow .2s,filter .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:var(--sh);filter:brightness(1.05)}
+.btn:active{transform:scale(.97)}
 .btn.alt{background:transparent;color:var(--tx);border:1px solid var(--bd)}
 .btn.big{width:100%;padding:18px;font-size:18px;margin-bottom:12px}
-.tabs{display:flex;gap:8px;margin-bottom:6px}
-.tabs button{flex:1}
-.tabs .on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+a.btn{display:block;text-align:center;text-decoration:none;width:100%}
 .err{color:var(--err);min-height:22px;margin:10px 0 0;font-size:14px}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .list{list-style:none;margin:0;padding:0}
-.list li button{width:100%;text-align:left;background:var(--panel);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.list li{animation:rise .4s both;animation-delay:calc(var(--i,0)*70ms)}
+.list li button{width:100%;text-align:left;background:var(--panel);color:var(--tx);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:8px;transition:transform .15s,box-shadow .2s}
+.list li button:hover{transform:translateX(4px);box-shadow:var(--sh)}
 .list small{display:block;color:var(--tx2)}
 .hidden{display:none!important}
-#chat{display:flex;flex-direction:column;height:100%;max-width:760px;margin:0 auto}
-.chead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--bd);background:var(--panel)}
-.chead h2{margin:0;font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.code{font:600 15px ui-monospace,Menlo,Consolas,monospace;border:1px dashed var(--ac);border-radius:8px;padding:4px 8px;background:transparent;color:var(--tx)}
-#msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
-.msg{max-width:80%;background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}
-.msg.me{align-self:flex-end;background:var(--me);border-color:transparent}
-.msg b{display:block;font-size:12px;color:var(--tx2);margin-bottom:2px}
-.msg i{font-size:11px;color:var(--tx2);font-style:normal;margin-left:8px}
-#sf{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--bd);background:var(--panel)}
-#sf input{flex:1}
 #regbox{display:none}
 #regbox:target{display:block}
 #regbox:target ~ #loginbox{display:none}
-a.btn{display:block;text-align:center;text-decoration:none;width:100%}
-button,a,input{touch-action:manipulation}
-#dbg{font-size:12px;color:var(--tx2);text-align:center;margin:8px 16px}
+#chat{display:flex;flex-direction:column;height:100%;max-width:760px;margin:0 auto}
+.chead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--bd);background:var(--panel)}
+.ct{flex:1;min-width:0}
+.ct h2{margin:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini{background:none;border:0;color:var(--tx2);padding:0;font-size:13px;text-decoration:underline}
+.code{font:600 15px ui-monospace,Menlo,Consolas,monospace;border:1px dashed var(--ac);border-radius:8px;padding:4px 8px;background:transparent;color:var(--tx)}
+.memlist{padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--bd);font-size:14px;color:var(--tx2);animation:slidedown .25s}
+#msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:82%;background:var(--panel);border:1px solid var(--bd);border-radius:16px 16px 16px 4px;padding:8px 12px;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap;transform-origin:bottom left;animation:pop .3s cubic-bezier(.2,.9,.3,1.3) both}
+.msg.me{align-self:flex-end;border-radius:16px 16px 4px 16px;background:linear-gradient(135deg,var(--me),var(--me2));border-color:transparent;transform-origin:bottom right}
+.msg.old{animation:none}
+.msg b{display:block;font-size:12px;color:var(--tx2);margin-bottom:2px}
+.msg i{font-size:11px;font-style:normal;margin-left:8px}
+.txt.big{font-size:38px;line-height:1.2;display:block}
+.picwrap{position:relative;display:inline-block;max-width:100%}
+.pic{display:block;max-width:100%;max-height:340px;border-radius:10px;margin:4px 0;cursor:zoom-in}
+.burst{position:absolute;left:50%;top:50%;font-size:64px;pointer-events:none;animation:burst .8s ease-out forwards}
+.like{display:inline-flex;align-items:center;gap:5px;margin:4px 0;background:rgba(127,127,127,.15);border:0;border-radius:999px;padding:3px 10px;color:var(--tx);font-size:14px}
+.like.on{background:rgba(229,50,45,.18)}
+.like span{display:inline-block}
+.like.beat span:first-child{animation:beat .5s}
+.sys{align-self:center;font-size:13px;color:var(--tx2);background:var(--bg2);padding:4px 12px;border-radius:999px;animation:pop .3s both}
+.emo{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:2px;padding:8px 14px;background:var(--panel);border-top:1px solid var(--bd);max-height:180px;overflow-y:auto;animation:slideup .25s}
+.emo button{font-size:24px;background:none;border:0;padding:6px;border-radius:10px;transition:transform .1s}
+.emo button:active{transform:scale(1.4)}
+#sstat{font-size:13px;color:var(--tx2);padding:0 14px 4px;background:var(--panel);min-height:0}
+#sf{display:flex;gap:8px;align-items:center;padding:10px 14px;border-top:1px solid var(--bd);background:var(--panel)}
+#sf input{flex:1;min-width:0;border-radius:999px}
+.ico{background:var(--bg2);color:var(--tx);border:0;border-radius:50%;width:42px;height:42px;font-size:20px;flex:none;padding:0;transition:transform .15s}
+.ico:active{transform:scale(.88)}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:50;animation:fade .2s}
+#lb img{max-width:96%;max-height:92%;border-radius:8px;animation:pop .25s both}
+#dbg{display:none;font-size:12px;color:var(--tx2);text-align:center;margin:8px 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <section id="auth" class="wrap hidden">
-  <h1>CHATDGP</h1>
+  <h1><span class="logo" aria-hidden="true">💬</span> CHATDGP</h1>
   <p>CHATDGP: chats privados que se abren con un código. Sin correo electrónico: solo un nombre y una contraseña.</p>
   <div class="card" id="regbox">
     <h2 style="margin-top:0">Crear cuenta nueva</h2>
@@ -88,13 +123,13 @@ button,a,input{touch-action:manipulation}
     <a class="btn alt" href="#regbox" id="gor">Crear cuenta nueva</a>
   </div>
   <h2>Cómo funciona</h2>
-  <p>Crea una cuenta con tu nombre y una contraseña. Después puedes crear un chat, que recibe un código de 6 caracteres, o entrar en el chat de otra persona escribiendo su código.</p>
+  <p>Crea una cuenta con tu nombre y una contraseña. Después puedes crear un chat, que recibe un código de 6 caracteres, o entrar en el chat de otra persona escribiendo su código. En los chats puedes enviar mensajes, emojis e imágenes, y dar «me gusta» a las imágenes.</p>
 </section>
 
 <section id="home" class="wrap hidden">
-  <div class="top"><h1>CHATDGP</h1><div><span id="hi"></span> <button class="btn alt" id="out">Salir</button></div></div>
-  <button class="btn big" id="bc">Crear chat</button>
-  <button class="btn big alt" id="bj">Entrar con un código</button>
+  <div class="top"><h1><span class="logo" aria-hidden="true">💬</span> CHATDGP</h1><div><span id="hi"></span> <button class="btn alt" id="out">Salir</button></div></div>
+  <button class="btn big" id="bc">✨ Crear chat</button>
+  <button class="btn big alt" id="bj">🔑 Entrar con un código</button>
 
   <form id="cf" class="card hidden">
     <h2 style="margin-top:0">Crear chat</h2>
@@ -121,23 +156,35 @@ button,a,input{touch-action:manipulation}
 <section id="chat" class="hidden">
   <div class="chead">
     <button class="btn alt" id="back" aria-label="Volver">←</button>
-    <h2 id="ctitle"></h2>
+    <div class="ct"><h2 id="ctitle"></h2><button type="button" class="mini" id="cmem"></button></div>
     <button class="code" id="ccode" title="Copiar código"></button>
   </div>
+  <div id="memlist" class="memlist hidden"></div>
   <div id="msgs" aria-live="polite"></div>
-  <form id="sf"><input id="st" maxlength="1000" placeholder="Escribe un mensaje" autocomplete="off" aria-label="Mensaje"><button class="btn">Enviar</button></form>
+  <div id="emo" class="emo hidden"></div>
+  <div id="sstat"></div>
+  <form id="sf" autocomplete="off">
+    <button type="button" class="ico" id="be" aria-label="Emojis">😊</button>
+    <button type="button" class="ico" id="bi" aria-label="Enviar imagen">📷</button>
+    <input id="st" maxlength="1000" placeholder="Escribe un mensaje" autocomplete="off" aria-label="Mensaje">
+    <button class="btn">Enviar</button>
+  </form>
+  <input type="file" id="fi" accept="image/*" hidden>
 </section>
+
+<div id="lb" class="hidden" role="dialog" aria-label="Imagen ampliada"><img alt=""></div>
 
 <p id="dbg">Estado: JavaScript sin ejecutar</p>
 <script>
 var dbgEl = document.getElementById('dbg');
-function dbg(t) { dbgEl.textContent += t; }
+function dbg(t) { dbgEl.textContent += t; if (/ERROR/.test(t) || /debug/.test(location.search)) dbgEl.style.display = 'block'; }
 window.onerror = function (m, u, l) { dbg(' | ERROR: ' + m + ' (línea ' + l + ')'); };
 window.addEventListener('unhandledrejection', function (e) { dbg(' | ERROR: ' + ((e.reason && e.reason.message) || e.reason)); });
 dbgEl.textContent = 'Estado: JavaScript activo';
-(function () {
 var charlasQ = function (s) { return document.querySelector(s); };
-var token = null, me = null, es = null, curCode = null, seen = {}, mode = 'login';
+(function () {
+var Q = charlasQ;
+var token = null, me = null, es = null, curCode = null, seen = {}, names = [], stick = true;
 try { token = localStorage.getItem('charlas_t'); } catch (e) {}
 
 function api(path, method, body) {
@@ -151,16 +198,15 @@ function api(path, method, body) {
       });
     });
 }
-function view(id) {
-  ['auth', 'home', 'chat'].forEach(function (v) { charlasQ('#' + v).classList.toggle('hidden', v !== id); });
-}
+function view(id) { ['auth', 'home', 'chat'].forEach(function (v) { Q('#' + v).classList.toggle('hidden', v !== id); }); }
+function closeStream() { if (es) { es.close(); es = null; } }
 function setSession(r) {
   token = r.token; me = r.name;
   try { localStorage.setItem('charlas_t', token); } catch (e) {}
   goHome();
 }
 function logout() {
-  if (es) es.close();
+  closeStream();
   token = null; me = null;
   try { localStorage.removeItem('charlas_t'); } catch (e) {}
   view('auth'); location.hash = '#loginbox';
@@ -168,92 +214,223 @@ function logout() {
 
 /* Acceso */
 function sendAuth(path, n, p, errId, form) {
-  var err = charlasQ(errId), btn = form.querySelector('button');
+  var err = Q(errId), btn = form.querySelector('button');
   err.style.color = 'var(--tx2)';
   err.textContent = 'Conectando... si el servidor estaba dormido puede tardar hasta un minuto.';
   btn.disabled = true;
-  api(path, 'POST', { name: charlasQ(n).value, password: charlasQ(p).value })
-    .then(function (r) { err.textContent = ''; charlasQ(p).value = ''; btn.disabled = false; setSession(r); })
+  api(path, 'POST', { name: Q(n).value, password: Q(p).value })
+    .then(function (r) { err.textContent = ''; Q(p).value = ''; btn.disabled = false; setSession(r); })
     .catch(function (e) { err.style.color = 'var(--err)'; err.textContent = e.message; btn.disabled = false; });
 }
-charlasQ('#lf').onsubmit = function (e) { e.preventDefault(); sendAuth('/login', '#ln', '#lp', '#le', this); };
-charlasQ('#rf').onsubmit = function (e) { e.preventDefault(); sendAuth('/register', '#rn', '#rp', '#re', this); };
-charlasQ('#out').onclick = function () { api('/logout', 'POST').catch(function () {}); logout(); };
+Q('#lf').onsubmit = function (e) { e.preventDefault(); sendAuth('/login', '#ln', '#lp', '#le', this); };
+Q('#rf').onsubmit = function (e) { e.preventDefault(); sendAuth('/register', '#rn', '#rp', '#re', this); };
+Q('#out').onclick = function () { api('/logout', 'POST').catch(function () {}); logout(); };
 
 /* Inicio */
 function toggle(id) {
-  ['cf', 'jf'].forEach(function (f) { charlasQ('#' + f).classList.toggle('hidden', f !== id || !charlasQ('#' + f).classList.contains('hidden')); });
+  ['cf', 'jf'].forEach(function (f) { Q('#' + f).classList.toggle('hidden', f !== id || !Q('#' + f).classList.contains('hidden')); });
 }
-charlasQ('#bc').onclick = function () { toggle('cf'); };
-charlasQ('#bj').onclick = function () { toggle('jf'); };
+Q('#bc').onclick = function () { toggle('cf'); };
+Q('#bj').onclick = function () { toggle('jf'); };
 function goHome() {
-  if (es) { es.close(); es = null; }
-  curCode = null;
-  charlasQ('#hi').textContent = me || '';
+  closeStream(); curCode = null;
+  Q('#hi').textContent = me || '';
   view('home');
   api('/chats').then(function (r) {
-    var ul = charlasQ('#list'); ul.innerHTML = '';
-    charlasQ('#none').classList.toggle('hidden', r.chats.length > 0);
-    r.chats.forEach(function (c) {
+    var ul = Q('#list'); ul.innerHTML = '';
+    Q('#none').classList.toggle('hidden', r.chats.length > 0);
+    r.chats.forEach(function (c, i) {
       var li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('small');
-      b.textContent = c.title; s.textContent = 'Código ' + c.code + ' · ' + c.members + (c.members === 1 ? ' miembro' : ' miembros');
+      li.style.setProperty('--i', i);
+      b.textContent = (c.locked ? '🔒 ' : '💬 ') + c.title;
+      s.textContent = 'Código ' + c.code + ' · ' + c.members + (c.members === 1 ? ' miembro' : ' miembros');
       b.appendChild(s); b.onclick = function () { openChat(c.code); };
       li.appendChild(b); ul.appendChild(li);
     });
   }).catch(function (err) { if (err.status === 401) logout(); });
 }
-charlasQ('#cf').onsubmit = function (e) {
+Q('#cf').onsubmit = function (e) {
   e.preventDefault();
-  api('/chats', 'POST', { title: charlasQ('#ct').value, description: charlasQ('#cd').value, password: charlasQ('#cp').value })
-    .then(function (r) { charlasQ('#cf').reset(); charlasQ('#cf').classList.add('hidden'); openChat(r.chat.code); })
-    .catch(function (err) { charlasQ('#ce').textContent = err.message; });
+  api('/chats', 'POST', { title: Q('#ct').value, description: Q('#cd').value, password: Q('#cp').value })
+    .then(function (r) { Q('#cf').reset(); Q('#cf').classList.add('hidden'); openChat(r.chat.code); })
+    .catch(function (err) { Q('#ce').textContent = err.message; });
 };
-charlasQ('#jf').onsubmit = function (e) {
+Q('#jf').onsubmit = function (e) {
   e.preventDefault();
-  api('/join', 'POST', { code: charlasQ('#jc').value, password: charlasQ('#jp').value })
-    .then(function (r) { charlasQ('#jf').reset(); charlasQ('#jf').classList.add('hidden'); openChat(r.chat.code); })
-    .catch(function (err) { charlasQ('#je').textContent = err.message; });
+  api('/join', 'POST', { code: Q('#jc').value, password: Q('#jp').value })
+    .then(function (r) { Q('#jf').reset(); Q('#jf').classList.add('hidden'); Q('#je').textContent = ''; openChat(r.chat.code); })
+    .catch(function (err) { Q('#je').textContent = err.message; });
 };
 
 /* Chat */
-function addMsg(m) {
+var emojiRe = null, picRe = null;
+try {
+  emojiRe = new RegExp('^(?:\\p{Extended_Pictographic}|\\p{Emoji_Modifier}|\\u200d|\\ufe0f|\\s){1,16}$', 'u');
+  picRe = new RegExp('\\p{Extended_Pictographic}', 'u');
+} catch (e) {}
+function bigEmoji(t) { return !!(emojiRe && emojiRe.test(t) && picRe.test(t) && t.length <= 16); }
+function fmtTime(t) { return new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+function scrollEnd() { var b = Q('#msgs'); b.scrollTop = b.scrollHeight; }
+
+function setLike(d, likes) {
+  var b = d.querySelector('.like'); if (!b) return;
+  var on = likes.indexOf(me) >= 0, prev = +b.dataset.n || 0;
+  b.dataset.n = likes.length;
+  b.className = 'like' + (on ? ' on' : '');
+  b.innerHTML = '';
+  var h = document.createElement('span'), n = document.createElement('span');
+  h.textContent = on ? '❤️' : '🤍'; n.textContent = likes.length;
+  b.appendChild(h); b.appendChild(n);
+  b.setAttribute('aria-label', on ? 'Quitar me gusta' : 'Me gusta');
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (likes.length > prev) b.classList.add('beat');
+}
+function updateLikes(id, likes) { if (seen[id]) setLike(seen[id], likes); }
+function like(id) {
+  api('/chats/' + curCode + '/messages/' + id + '/like', 'POST')
+    .then(function (r) { updateLikes(id, r.likes); })
+    .catch(function (err) { alert(err.message); });
+}
+function burst(w) {
+  var s = document.createElement('span'); s.className = 'burst'; s.textContent = '❤️'; w.appendChild(s);
+  setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 900);
+}
+function zoom(src) { var l = Q('#lb'); l.querySelector('img').src = src; l.classList.remove('hidden'); }
+Q('#lb').onclick = function () { this.classList.add('hidden'); };
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') Q('#lb').classList.add('hidden'); });
+
+function addMsg(m, quiet) {
   if (seen[m.id]) return;
-  seen[m.id] = 1;
-  var box = charlasQ('#msgs'), near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-  var d = document.createElement('div'), n = document.createElement('b'), t = document.createElement('span'), h = document.createElement('i');
-  d.className = 'msg' + (m.user === me ? ' me' : '');
-  n.textContent = m.user; t.textContent = m.text;
-  h.textContent = new Date(m.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  n.appendChild(h); d.appendChild(n); d.appendChild(t); box.appendChild(d);
-  if (near || m.user === me) box.scrollTop = box.scrollHeight;
+  var box = Q('#msgs');
+  stick = quiet || m.user === me || (box.scrollHeight - box.scrollTop - box.clientHeight < 90);
+  var d = document.createElement('div'), n = document.createElement('b'), h = document.createElement('i');
+  d.className = 'msg' + (m.user === me ? ' me' : '') + (quiet ? ' old' : '');
+  d.dataset.id = m.id;
+  n.textContent = m.user; h.textContent = fmtTime(m.t); n.appendChild(h); d.appendChild(n);
+  if (m.img) {
+    var w = document.createElement('div'), im = document.createElement('img'), tm = null;
+    w.className = 'picwrap'; im.className = 'pic'; im.alt = 'Imagen enviada por ' + m.user; im.src = m.img;
+    im.onload = function () { if (stick) scrollEnd(); };
+    im.onclick = function () {
+      if (tm) { clearTimeout(tm); tm = null; like(m.id); burst(w); return; }
+      tm = setTimeout(function () { tm = null; zoom(m.img); }, 300);
+    };
+    w.appendChild(im); d.appendChild(w);
+    var lb = document.createElement('button'); lb.type = 'button'; lb.className = 'like';
+    lb.onclick = function () { like(m.id); };
+    d.appendChild(lb); setLike(d, m.likes || []);
+    var b0 = lb; b0.classList.remove('beat');
+  }
+  if (m.text) {
+    var t = document.createElement('span'); t.className = 'txt' + (bigEmoji(m.text) ? ' big' : ''); t.textContent = m.text;
+    if (m.img) d.appendChild(document.createElement('br'));
+    d.appendChild(t);
+  }
+  seen[m.id] = d; box.appendChild(d);
+  if (stick) scrollEnd();
+}
+function sysMsg(text) {
+  var d = document.createElement('div'); d.className = 'sys'; d.textContent = text;
+  Q('#msgs').appendChild(d); scrollEnd();
+}
+function showMembers() {
+  Q('#cmem').textContent = '👥 ' + names.length + (names.length === 1 ? ' miembro' : ' miembros');
+  Q('#memlist').textContent = 'Miembros: ' + names.join(', ');
+}
+function syncMsgs() {
+  api('/chats/' + curCode).then(function (r) { r.messages.forEach(function (m) { if (!seen[m.id]) addMsg(m, false); else updateLikes(m.id, m.likes || []); }); names = r.chat.memberNames || names; showMembers(); }).catch(function () {});
 }
 function openChat(code) {
   api('/chats/' + code).then(function (r) {
-    if (es) es.close();
-    curCode = r.chat.code; seen = {};
-    charlasQ('#ctitle').textContent = r.chat.title; charlasQ('#ccode').textContent = r.chat.code;
-    charlasQ('#msgs').innerHTML = '';
-    r.messages.forEach(addMsg);
-    charlasQ('#msgs').scrollTop = charlasQ('#msgs').scrollHeight;
-    view('chat');
+    closeStream();
+    curCode = r.chat.code; seen = {}; names = r.chat.memberNames || [];
+    Q('#ctitle').textContent = r.chat.title; Q('#ccode').textContent = r.chat.code;
+    showMembers();
+    Q('#memlist').classList.add('hidden'); Q('#emo').classList.add('hidden'); Q('#sstat').textContent = '';
+    Q('#msgs').innerHTML = '';
+    r.messages.forEach(function (m) { addMsg(m, true); });
+    view('chat'); scrollEnd();
     es = new EventSource('/api/chats/' + curCode + '/stream?token=' + encodeURIComponent(token));
-    es.onmessage = function (ev) { addMsg(JSON.parse(ev.data)); };
-    charlasQ('#st').focus();
+    var first = true;
+    es.onopen = function () { if (first) { first = false; return; } syncMsgs(); };
+    es.onmessage = function (ev) {
+      var e; try { e = JSON.parse(ev.data); } catch (x) { return; }
+      if (e.type === 'msg') addMsg(e.msg, false);
+      else if (e.type === 'like') updateLikes(e.id, e.likes);
+      else if (e.type === 'join') {
+        if (names.indexOf(e.user) < 0) names.push(e.user);
+        showMembers(); sysMsg('🎉 ' + e.user + ' se ha unido al chat');
+      }
+    };
+    Q('#st').focus();
   }).catch(function (err) { if (err.status === 401) logout(); else alert(err.message); });
 }
-charlasQ('#back').onclick = goHome;
-charlasQ('#ccode').onclick = function () {
+Q('#back').onclick = goHome;
+Q('#cmem').onclick = function () { Q('#memlist').classList.toggle('hidden'); };
+Q('#ccode').onclick = function () {
   var c = curCode;
   if (navigator.clipboard) navigator.clipboard.writeText(c).then(function () {
-    charlasQ('#ccode').textContent = 'Copiado'; setTimeout(function () { charlasQ('#ccode').textContent = c; }, 1200);
+    Q('#ccode').textContent = '¡Copiado!'; setTimeout(function () { Q('#ccode').textContent = c; }, 1200);
   });
 };
-charlasQ('#sf').onsubmit = function (e) {
+
+/* Emojis */
+var EMO = '😀 😁 😂 🤣 😊 😍 🥰 😘 😎 🤩 🥳 😜 🤔 😅 😭 😡 🥹 😇 😴 🤯 👍 👎 👏 🙌 🙏 💪 👋 🤝 👀 🔥 ✨ ❤️ 💔 💯 🎉 🎶 🎁 🍕 🍔 🍟 ☕ ⚽ 🏀 🎮 🚀 🌈 🌞 🌙 ⭐ 🐶 🐱 🦄 🐼 🤖 💬 📸'.split(' ');
+EMO.forEach(function (e) {
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', e);
+  b.onclick = function () {
+    var i = Q('#st'), a = i.selectionStart, z = i.selectionEnd;
+    if (typeof a !== 'number') { a = z = i.value.length; }
+    i.value = i.value.slice(0, a) + e + i.value.slice(z);
+    try { i.setSelectionRange(a + e.length, a + e.length); } catch (x) {}
+  };
+  Q('#emo').appendChild(b);
+});
+Q('#be').onclick = function () { Q('#emo').classList.toggle('hidden'); };
+
+/* Enviar texto e imágenes */
+Q('#sf').onsubmit = function (e) {
   e.preventDefault();
-  var v = charlasQ('#st').value.trim();
+  var v = Q('#st').value.trim();
   if (!v) return;
-  charlasQ('#st').value = '';
+  Q('#st').value = '';
   api('/chats/' + curCode + '/messages', 'POST', { text: v }).catch(function (err) { alert(err.message); });
+};
+function stat(t) { Q('#sstat').textContent = t; }
+function prep(file) {
+  return new Promise(function (ok, no) {
+    function draw(src, w, h) {
+      var tries = [[1000, 0.78], [800, 0.6], [640, 0.5]], out = '';
+      for (var k = 0; k < tries.length; k++) {
+        var s = Math.min(1, tries[k][0] / Math.max(w, h)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height);
+        out = c.toDataURL('image/jpeg', tries[k][1]);
+        if (out.length < 780000) break;
+      }
+      if (out.length >= 780000) no(new Error('La imagen es demasiado grande.')); else ok(out);
+    }
+    function fallback() {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () { draw(im, im.naturalWidth, im.naturalHeight); URL.revokeObjectURL(u); };
+      im.onerror = function () { no(new Error('No se pudo leer la imagen.')); };
+      im.src = u;
+    }
+    try {
+      if (window.createImageBitmap) createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (b) { draw(b, b.width, b.height); }).catch(fallback);
+      else fallback();
+    } catch (x) { fallback(); }
+  });
+}
+Q('#bi').onclick = function () { Q('#fi').click(); };
+Q('#fi').onchange = function () {
+  var f = this.files && this.files[0]; this.value = '';
+  if (!f) return;
+  var cap = Q('#st').value.trim();
+  stat('Preparando imagen…');
+  prep(f).then(function (d) { stat('Enviando imagen…'); return api('/chats/' + curCode + '/images', 'POST', { data: d, text: cap }); })
+    .then(function () { Q('#st').value = ''; stat(''); })
+    .catch(function (err) { stat(''); alert(err.message); });
 };
 
 /* Arranque */

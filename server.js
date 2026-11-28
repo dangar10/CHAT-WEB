@@ -44,6 +44,16 @@ function flooded(user) {
 }
 
 const streams = {}; // código de chat -> conjunto de conexiones SSE
+const UPLOADS = path.join(path.dirname(DATA), 'uploads');
+try { fs.mkdirSync(UPLOADS, { recursive: true }); } catch (e) {}
+function bcast(code, obj) {
+  const line = 'data: ' + JSON.stringify(obj) + '\n\n';
+  (streams[code] || []).forEach(r => r.write(line));
+}
+function dropImg(url) {
+  const mm = /^\/img\/([a-f0-9]{32})\.jpg$/.exec(url || '');
+  if (mm) fs.unlink(path.join(UPLOADS, mm[1] + '.jpg'), () => {});
+}
 
 function send(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -51,10 +61,10 @@ function send(res, code, obj) {
 }
 const fail = (res, code, msg) => send(res, code, { error: msg });
 
-function readBody(req) {
+function readBody(req, max) {
   return new Promise((resolve, reject) => {
     let s = '';
-    req.on('data', c => { s += c; if (s.length > 10000) { reject(new Error('big')); req.destroy(); } });
+    req.on('data', c => { s += c; if (s.length > (max || 10000)) { reject(new Error('big')); req.destroy(); } });
     req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch (e) { reject(e); } });
     req.on('error', reject);
   });
@@ -88,7 +98,7 @@ async function api(req, res, u) {
   const parts = u.pathname.slice(5).split('/').filter(Boolean), m = req.method;
   const ip = req.socket.remoteAddress;
   let b = {};
-  if (m === 'POST') b = await readBody(req);
+  if (m === 'POST') b = await readBody(req, parts[2] === 'images' ? 1000000 : 10000);
 
   if (parts[0] === 'register' && m === 'POST') {
     if (limited(ip)) return fail(res, 429, 'Demasiados intentos. Espera unos minutos.');
@@ -146,6 +156,7 @@ async function api(req, res, u) {
       if (chat.pw && !chkpw(String(b.password || ''), chat.pw)) return fail(res, 403, 'La contraseña del chat es incorrecta.');
       if (chat.members.length >= 200) return fail(res, 400, 'El chat está lleno.');
       chat.members.push(me); save();
+      bcast(chat.code, { type: 'join', user: me, members: chat.members.length });
     }
     return send(res, 200, { chat: info(chat) });
   }
@@ -155,18 +166,45 @@ async function api(req, res, u) {
     if (!chat) return fail(res, 404, 'Chat no encontrado.');
     if (!chat.members.includes(me)) return fail(res, 403, 'No eres miembro de este chat.');
 
-    if (parts.length === 2 && m === 'GET') return send(res, 200, { chat: info(chat), messages: chat.messages.slice(-200) });
+    if (parts.length === 2 && m === 'GET') return send(res, 200, { chat: Object.assign(info(chat), { memberNames: chat.members }), messages: chat.messages.slice(-200) });
 
-    if (parts[2] === 'messages' && m === 'POST') {
+    const pushMsg = msg => {
+      chat.messages.push(msg);
+      if (chat.messages.length > 500) dropImg(chat.messages.shift().img);
+      save();
+      bcast(chat.code, { type: 'msg', msg });
+    };
+
+    if (parts[2] === 'messages' && parts.length === 3 && m === 'POST') {
       const text = String(b.text || '').trim();
       if (!text || text.length > 1000) return fail(res, 400, 'El mensaje debe tener de 1 a 1000 caracteres.');
       if (flooded(me)) return fail(res, 429, 'Vas demasiado rápido. Espera un momento.');
-      const msg = { id: chat.next++, user: me, text, t: Date.now() };
-      chat.messages.push(msg);
-      if (chat.messages.length > 500) chat.messages.shift();
-      save();
-      (streams[chat.code] || []).forEach(r => r.write('data: ' + JSON.stringify(msg) + '\n\n'));
+      pushMsg({ id: chat.next++, user: me, text, t: Date.now(), likes: [] });
       return send(res, 200, { ok: true });
+    }
+
+    if (parts[2] === 'images' && parts.length === 3 && m === 'POST') {
+      const d = String(b.data || ''), text = String(b.text || '').trim().slice(0, 300), pre = 'data:image/jpeg;base64,';
+      if (d.indexOf(pre) !== 0) return fail(res, 400, 'Formato de imagen no válido.');
+      const buf = Buffer.from(d.slice(pre.length), 'base64');
+      if (buf.length < 100 || buf.length > 600000 || buf[0] !== 0xFF || buf[1] !== 0xD8) return fail(res, 400, 'La imagen no es válida o es demasiado grande.');
+      if (flooded(me)) return fail(res, 429, 'Vas demasiado rápido. Espera un momento.');
+      const id = crypto.randomBytes(16).toString('hex');
+      fs.writeFileSync(path.join(UPLOADS, id + '.jpg'), buf);
+      pushMsg({ id: chat.next++, user: me, text, img: '/img/' + id + '.jpg', t: Date.now(), likes: [] });
+      return send(res, 200, { ok: true });
+    }
+
+    if (parts[2] === 'messages' && parts[4] === 'like' && m === 'POST') {
+      const msg = chat.messages.find(x => String(x.id) === parts[3]);
+      if (!msg) return fail(res, 404, 'Mensaje no encontrado.');
+      if (!msg.img) return fail(res, 400, 'Solo se puede dar me gusta a las imágenes.');
+      msg.likes = msg.likes || [];
+      const i = msg.likes.indexOf(me);
+      if (i >= 0) msg.likes.splice(i, 1); else msg.likes.push(me);
+      save();
+      bcast(chat.code, { type: 'like', id: msg.id, likes: msg.likes });
+      return send(res, 200, { likes: msg.likes });
     }
 
     if (parts[2] === 'stream' && m === 'GET') {
@@ -181,7 +219,7 @@ async function api(req, res, u) {
 
     if (parts[2] === 'leave' && m === 'POST') {
       chat.members = chat.members.filter(x => x !== me);
-      if (!chat.members.length) delete db.chats[chat.code];
+      if (!chat.members.length) { chat.messages.forEach(x => dropImg(x.img)); delete db.chats[chat.code]; }
       save();
       return send(res, 200, { ok: true });
     }
@@ -203,9 +241,20 @@ function serve(p, res) {
   });
 }
 
+function serveImg(p, res) {
+  const mm = /^\/img\/([a-f0-9]{32})\.jpg$/.exec(p);
+  if (!mm) return fail(res, 404, 'No encontrado.');
+  fs.readFile(path.join(UPLOADS, mm[1] + '.jpg'), (e, d) => {
+    if (e) return fail(res, 404, 'No encontrado.');
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+    res.end(d);
+  });
+}
+
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname.startsWith('/api/')) {
     api(req, res, u).catch(() => { if (!res.headersSent) fail(res, 400, 'Petición no válida.'); });
-  } else serve(u.pathname, res);
+  } else if (u.pathname.startsWith('/img/')) serveImg(u.pathname, res);
+  else serve(u.pathname, res);
 }).listen(PORT, () => console.log('Charlas escuchando en http://localhost:' + PORT));
