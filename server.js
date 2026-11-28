@@ -8,16 +8,69 @@ const PUB = path.join(__dirname, 'public');
 const DAY30 = 30 * 24 * 3600 * 1000;
 
 let db = { users: {}, chats: {}, sessions: {} };
-try { db = Object.assign(db, JSON.parse(fs.readFileSync(DATA, 'utf8'))); } catch (e) {}
+const RURL = process.env.UPSTASH_REDIS_REST_URL, RTOK = process.env.UPSTASH_REDIS_REST_TOKEN;
+const REDIS = !!(RURL && RTOK);
+const last = {}; // clave -> último texto guardado en Redis
 
-let timer = null;
-function save() {
+async function rcmd(cmds) {
+  const r = await fetch(RURL.replace(/\/$/, '') + '/pipeline', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + RTOK, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds)
+  });
+  if (!r.ok) throw new Error('Redis HTTP ' + r.status);
+  return (await r.json()).map(x => { if (x.error) throw new Error(x.error); return x.result; });
+}
+
+async function loadDb() {
+  if (REDIS) {
+    const [u, se, meta] = await rcmd([['GET', 'cd:users'], ['GET', 'cd:sessions'], ['GET', 'cd:chats']]);
+    if (u) db.users = JSON.parse(u);
+    if (se) db.sessions = JSON.parse(se);
+    last['cd:users'] = u; last['cd:sessions'] = se; last['cd:chats'] = meta;
+    const codes = meta ? JSON.parse(meta) : [];
+    if (codes.length) {
+      const arr = await rcmd(codes.map(c => ['GET', 'cd:chat:' + c]));
+      codes.forEach((c, i) => { if (arr[i]) { db.chats[c] = JSON.parse(arr[i]); last['cd:chat:' + c] = arr[i]; } });
+    }
+  } else {
+    try { db = Object.assign(db, JSON.parse(fs.readFileSync(DATA, 'utf8'))); } catch (e) {}
+  }
+  Object.keys(db.sessions).forEach(t => { if (Date.now() - db.sessions[t].t > DAY30) delete db.sessions[t]; });
+}
+
+let timer = null, busy = false, again = false;
+function save() { clearTimeout(timer); timer = setTimeout(flush, REDIS ? 1500 : 200); }
+async function flush() {
+  if (!REDIS) { const tmp = DATA + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db)); fs.renameSync(tmp, DATA); return; }
+  if (busy) { again = true; return; }
+  busy = true;
+  try {
+    const now = { 'cd:users': JSON.stringify(db.users), 'cd:sessions': JSON.stringify(db.sessions) }, codes = Object.keys(db.chats);
+    now['cd:chats'] = JSON.stringify(codes);
+    codes.forEach(c => { now['cd:chat:' + c] = JSON.stringify(db.chats[c]); });
+    const cmds = [];
+    Object.keys(now).forEach(k => { if (last[k] !== now[k]) cmds.push(['SET', k, now[k]]); });
+    Object.keys(last).forEach(k => { if (/^cd:chat:/.test(k) && !(k in now)) cmds.push(['DEL', k]); });
+    if (cmds.length) { await rcmd(cmds); cmds.forEach(c => { if (c[0] === 'SET') last[c[1]] = c[2]; else delete last[c[1]]; }); }
+  } catch (e) { console.error('Error guardando en Redis:', e.message); timer = setTimeout(flush, 5000); }
+  busy = false;
+  if (again) { again = false; save(); }
+}
+async function shutdown() {
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    const tmp = DATA + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(db));
-    fs.renameSync(tmp, DATA);
-  }, 200);
+  setTimeout(() => process.exit(0), 8000).unref();
+  while (busy) await new Promise(r => setTimeout(r, 100));
+  try { await flush(); while (busy) await new Promise(r => setTimeout(r, 100)); } catch (e) {}
+  process.exit(0);
+}
+process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
+
+async function putImg(id, buf) {
+  if (REDIS) await rcmd([['SET', 'cd:img:' + id, buf.toString('base64')]]);
+  else fs.writeFileSync(path.join(UPLOADS, id + '.jpg'), buf);
+}
+async function getImg(id) {
+  if (REDIS) { const v = (await rcmd([['GET', 'cd:img:' + id]]))[0]; return v ? Buffer.from(v, 'base64') : null; }
+  try { return fs.readFileSync(path.join(UPLOADS, id + '.jpg')); } catch (e) { return null; }
 }
 
 // Contraseñas: scrypt con sal. Nunca se guardan en claro.
@@ -52,7 +105,9 @@ function bcast(code, obj) {
 }
 function dropImg(url) {
   const mm = /^\/img\/([a-f0-9]{32})\.jpg$/.exec(url || '');
-  if (mm) fs.unlink(path.join(UPLOADS, mm[1] + '.jpg'), () => {});
+  if (!mm) return;
+  if (REDIS) rcmd([['DEL', 'cd:img:' + mm[1]]]).catch(() => {});
+  else fs.unlink(path.join(UPLOADS, mm[1] + '.jpg'), () => {});
 }
 
 function send(res, code, obj) {
@@ -98,7 +153,7 @@ async function api(req, res, u) {
   const parts = u.pathname.slice(5).split('/').filter(Boolean), m = req.method;
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
   let b = {};
-  if (m === 'POST') b = await readBody(req, parts[2] === 'images' ? 1000000 : 10000);
+  if (m === 'POST') b = await readBody(req, parts[2] === 'images' ? 600000 : 10000);
 
   if (parts[0] === 'register' && m === 'POST') {
     if (limited(ip)) return fail(res, 429, 'Demasiados intentos. Espera unos minutos.');
@@ -187,10 +242,10 @@ async function api(req, res, u) {
       const d = String(b.data || ''), text = String(b.text || '').trim().slice(0, 300), pre = 'data:image/jpeg;base64,';
       if (d.indexOf(pre) !== 0) return fail(res, 400, 'Formato de imagen no válido.');
       const buf = Buffer.from(d.slice(pre.length), 'base64');
-      if (buf.length < 100 || buf.length > 600000 || buf[0] !== 0xFF || buf[1] !== 0xD8) return fail(res, 400, 'La imagen no es válida o es demasiado grande.');
+      if (buf.length < 100 || buf.length > 320000 || buf[0] !== 0xFF || buf[1] !== 0xD8) return fail(res, 400, 'La imagen no es válida o es demasiado grande.');
       if (flooded(me)) return fail(res, 429, 'Vas demasiado rápido. Espera un momento.');
       const id = crypto.randomBytes(16).toString('hex');
-      fs.writeFileSync(path.join(UPLOADS, id + '.jpg'), buf);
+      try { await putImg(id, buf); } catch (e) { return fail(res, 500, 'No se pudo guardar la imagen.'); }
       pushMsg({ id: chat.next++, user: me, text, img: '/img/' + id + '.jpg', t: Date.now(), likes: [] });
       return send(res, 200, { ok: true });
     }
@@ -244,17 +299,19 @@ function serve(p, res) {
 function serveImg(p, res) {
   const mm = /^\/img\/([a-f0-9]{32})\.jpg$/.exec(p);
   if (!mm) return fail(res, 404, 'No encontrado.');
-  fs.readFile(path.join(UPLOADS, mm[1] + '.jpg'), (e, d) => {
-    if (e) return fail(res, 404, 'No encontrado.');
+  getImg(mm[1]).then(d => {
+    if (!d) return fail(res, 404, 'No encontrado.');
     res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
     res.end(d);
-  });
+  }).catch(() => fail(res, 500, 'Error al leer la imagen.'));
 }
 
-http.createServer((req, res) => {
+const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname.startsWith('/api/')) {
     api(req, res, u).catch(() => { if (!res.headersSent) fail(res, 400, 'Petición no válida.'); });
   } else if (u.pathname.startsWith('/img/')) serveImg(u.pathname, res);
   else serve(u.pathname, res);
-}).listen(PORT, () => console.log('Charlas escuchando en http://localhost:' + PORT));
+});
+loadDb().then(() => server.listen(PORT, () => console.log('CHAT DGP escuchando en http://localhost:' + PORT + (REDIS ? ' (datos en Redis)' : ' (datos en archivo)'))))
+  .catch(e => { console.error('No se pudo cargar la base de datos:', e.message); process.exit(1); });

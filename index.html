@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CHATDGP: chats privados con código, sin correo</title>
-<meta name="description" content="CHATDGP es una web de chats privados: crea un chat y comparte su código, o entra con el código de un amigo. Envía mensajes, emojis e imágenes. Solo necesitas un nombre y una contraseña, sin correo electrónico.">
-<meta property="og:site_name" content="CHATDGP">
-<meta property="og:title" content="CHATDGP: chats privados con código, sin correo">
+<title>CHAT DGP: chats privados con código, sin correo</title>
+<meta name="description" content="CHAT DGP es una web de chats privados: crea un chat y comparte su código, o entra con el código de un amigo. Envía mensajes, emojis e imágenes. Solo necesitas un nombre y una contraseña, sin correo electrónico.">
+<meta property="og:site_name" content="CHAT DGP">
+<meta property="og:title" content="CHAT DGP: chats privados con código, sin correo">
 <meta property="og:description" content="Crea un chat y comparte su código. Solo necesitas un nombre y una contraseña.">
 <meta property="og:type" content="website">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"CHATDGP","alternateName":"CHAT DGP","url":"https://chat-web-fqzl.onrender.com/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"CHAT DGP","alternateName":"CHATDGP","url":"https://chat-web-fqzl.onrender.com/"}</script>
 <style>
 :root{--bg:#f3f8f7;--bg2:#e6f1ff;--panel:#fff;--tx:#14202e;--tx2:#5b6877;--ac:#0b7a63;--acx:#fff;--bd:#dde3ea;--me:#c9f2e4;--me2:#aee8d4;--err:#b3261e;--sh:0 6px 18px rgba(20,32,46,.12)}
 @media (prefers-color-scheme:dark){:root{--bg:#0e151c;--bg2:#13222e;--panel:#18212b;--tx:#e8eef4;--tx2:#9aa8b6;--ac:#3cc9a5;--acx:#06251d;--bd:#2a3644;--me:#1d4a40;--me2:#17695a;--err:#ff8a80;--sh:0 6px 18px rgba(0,0,0,.4)}}
@@ -121,8 +121,8 @@ body::after{width:42vmax;height:42vmax;right:-14vmax;bottom:-12vmax;background:r
 <body>
 
 <section id="auth" class="wrap hidden">
-  <h1><span class="logo" aria-hidden="true">💬</span> <span class="gt">CHATDGP</span></h1>
-  <p>CHATDGP: chats privados que se abren con un código. Sin correo electrónico: solo un nombre y una contraseña.</p>
+  <h1><span class="logo" aria-hidden="true">💬</span> <span class="gt">CHAT DGP</span></h1>
+  <p>CHAT DGP: chats privados que se abren con un código. Sin correo electrónico: solo un nombre y una contraseña.</p>
   <p class="card hidden" id="inv"></p>
   <div class="card" id="regbox">
     <h2 style="margin-top:0">Crear cuenta nueva</h2>
@@ -155,7 +155,7 @@ body::after{width:42vmax;height:42vmax;right:-14vmax;bottom:-12vmax;background:r
 </section>
 
 <section id="home" class="wrap hidden">
-  <div class="top"><h1><span class="logo" aria-hidden="true">💬</span> <span class="gt">CHATDGP</span></h1><div><span id="hi"></span> <button class="btn alt" id="out">Salir</button></div></div>
+  <div class="top"><h1><span class="logo" aria-hidden="true">💬</span> <span class="gt">CHAT DGP</span></h1><div><span id="hi"></span> <button class="btn alt" id="out">Salir</button></div></div>
   <button class="btn big" id="bc">✨ Crear chat</button>
   <button class="btn big alt" id="bj">🔑 Entrar con un código</button>
 
@@ -430,7 +430,7 @@ function openChat(code) {
 Q('#back').onclick = goHome;
 Q('#cinv').onclick = function () {
   var url = location.origin + '/#c=' + curCode;
-  if (navigator.share) navigator.share({ title: 'CHATDGP', text: 'Únete a mi chat en CHATDGP con el código ' + curCode, url: url }).catch(function () {});
+  if (navigator.share) navigator.share({ title: 'CHAT DGP', text: 'Únete a mi chat en CHAT DGP con el código ' + curCode, url: url }).catch(function () {});
   else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('🔗 Enlace de invitación copiado'); });
 };
 Q('#cmem').onclick = function () { Q('#memlist').classList.toggle('hidden'); };
@@ -467,15 +467,15 @@ function stat(t) { Q('#sstat').textContent = t; }
 function prep(file) {
   return new Promise(function (ok, no) {
     function draw(src, w, h) {
-      var tries = [[1000, 0.78], [800, 0.6], [640, 0.5]], out = '';
+      var tries = [[900, 0.72], [720, 0.6], [560, 0.5]], out = '';
       for (var k = 0; k < tries.length; k++) {
         var s = Math.min(1, tries[k][0] / Math.max(w, h)), c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
         var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height);
         out = c.toDataURL('image/jpeg', tries[k][1]);
-        if (out.length < 780000) break;
+        if (out.length < 420000) break;
       }
-      if (out.length >= 780000) no(new Error('La imagen es demasiado grande.')); else ok(out);
+      if (out.length >= 420000) no(new Error('La imagen es demasiado grande.')); else ok(out);
     }
     function fallback() {
       var u = URL.createObjectURL(file), im = new Image();
