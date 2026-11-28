@@ -89,13 +89,41 @@ a.btn{display:block;text-align:center;text-decoration:none;width:100%}
 #lb img{max-width:96%;max-height:92%;border-radius:8px;animation:pop .25s both}
 #dbg{display:none;font-size:12px;color:var(--tx2);text-align:center;margin:8px 16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+:root{--glass:rgba(255,255,255,.72)}
+@media (prefers-color-scheme:dark){:root{--glass:rgba(24,33,43,.72)}body::before,body::after{opacity:.3!important}}
+body::before,body::after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.55;pointer-events:none}
+body::before{width:46vmax;height:46vmax;left:-12vmax;top:-10vmax;background:radial-gradient(circle,#2dd4bf,transparent 65%);animation:float1 16s ease-in-out infinite alternate}
+body::after{width:42vmax;height:42vmax;right:-14vmax;bottom:-12vmax;background:radial-gradient(circle,#818cf8,transparent 65%);animation:float2 19s ease-in-out infinite alternate}
+@keyframes float1{to{transform:translate(18vmax,12vmax) scale(1.2)}}
+@keyframes float2{to{transform:translate(-16vmax,-10vmax) scale(1.15)}}
+@keyframes shine{to{background-position:300% 0}}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.card,.chead,#sf,.memlist,.emo,#sstat{background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.gt{background:linear-gradient(90deg,#0f766e,#4f46e5,#be185d,#0f766e);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:shine 6s linear infinite}
+@media (prefers-color-scheme:dark){.gt{background-image:linear-gradient(90deg,#5eead4,#a5b4fc,#f9a8d4,#5eead4)}}
+.btn:not(.alt){background:linear-gradient(135deg,#0b7a63,#0e6fa8);color:#fff}
+@media (prefers-color-scheme:dark){.btn:not(.alt){background:linear-gradient(135deg,#3cc9a5,#7dd3fc);color:#06251d}}
+.btn,.ico{position:relative;overflow:hidden}
+.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);width:60px;height:60px;margin:-30px 0 0 -30px;transform:scale(0);animation:rip .6s ease-out;pointer-events:none}
+.msg{box-shadow:0 2px 8px rgba(20,32,46,.08)}
+.msg.me{background:linear-gradient(135deg,#0b7a63,#0e6fa8);color:#fff;box-shadow:0 4px 14px rgba(11,122,99,.35)}
+.msg.me b,.msg.me i{color:rgba(255,255,255,.85)}
+.msg.me .like{color:#fff;background:rgba(255,255,255,.2)}
+.msg.me .like.on{background:rgba(255,255,255,.38)}
+.av{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;margin-right:6px;vertical-align:middle;animation:pop .35s both}
+#cfx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+#toasts{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:8px;z-index:70;pointer-events:none}
+.toast{background:#14202e;color:#fff;padding:10px 18px;border-radius:14px;font-size:15px;box-shadow:var(--sh);animation:slideup .25s both;max-width:90%}
+#inv{border-color:var(--ac)}
 </style>
 </head>
 <body>
 
 <section id="auth" class="wrap hidden">
-  <h1><span class="logo" aria-hidden="true">💬</span> CHATDGP</h1>
+  <h1><span class="logo" aria-hidden="true">💬</span> <span class="gt">CHATDGP</span></h1>
   <p>CHATDGP: chats privados que se abren con un código. Sin correo electrónico: solo un nombre y una contraseña.</p>
+  <p class="card hidden" id="inv"></p>
   <div class="card" id="regbox">
     <h2 style="margin-top:0">Crear cuenta nueva</h2>
     <form id="rf" method="post" action="/">
@@ -127,7 +155,7 @@ a.btn{display:block;text-align:center;text-decoration:none;width:100%}
 </section>
 
 <section id="home" class="wrap hidden">
-  <div class="top"><h1><span class="logo" aria-hidden="true">💬</span> CHATDGP</h1><div><span id="hi"></span> <button class="btn alt" id="out">Salir</button></div></div>
+  <div class="top"><h1><span class="logo" aria-hidden="true">💬</span> <span class="gt">CHATDGP</span></h1><div><span id="hi"></span> <button class="btn alt" id="out">Salir</button></div></div>
   <button class="btn big" id="bc">✨ Crear chat</button>
   <button class="btn big alt" id="bj">🔑 Entrar con un código</button>
 
@@ -157,6 +185,7 @@ a.btn{display:block;text-align:center;text-decoration:none;width:100%}
   <div class="chead">
     <button class="btn alt" id="back" aria-label="Volver">←</button>
     <div class="ct"><h2 id="ctitle"></h2><button type="button" class="mini" id="cmem"></button></div>
+    <button class="ico" id="cinv" aria-label="Invitar con un enlace">🔗</button>
     <button class="code" id="ccode" title="Copiar código"></button>
   </div>
   <div id="memlist" class="memlist hidden"></div>
@@ -172,6 +201,8 @@ a.btn{display:block;text-align:center;text-decoration:none;width:100%}
   <input type="file" id="fi" accept="image/*" hidden>
 </section>
 
+<canvas id="cfx" aria-hidden="true"></canvas>
+<div id="toasts" aria-live="polite"></div>
 <div id="lb" class="hidden" role="dialog" aria-label="Imagen ampliada"><img alt=""></div>
 
 <p id="dbg">Estado: JavaScript sin ejecutar</p>
@@ -184,6 +215,32 @@ dbgEl.textContent = 'Estado: JavaScript activo';
 var charlasQ = function (s) { return document.querySelector(s); };
 (function () {
 var Q = charlasQ;
+var pending = null;
+var hm = /^#c=([A-Za-z0-9]{6})$/.exec(location.hash);
+if (hm) { pending = hm[1].toUpperCase(); try { sessionStorage.setItem('charlas_p', pending); } catch (e) {} }
+else { try { pending = sessionStorage.getItem('charlas_p'); } catch (e) {} }
+function toast(t) {
+  var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; Q('#toasts').appendChild(d);
+  setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 3400);
+}
+function confetti() {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var c = Q('#cfx'), x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight, cols = ['#0b7a63', '#4f46e5', '#ec4899', '#f59e0b', '#22d3ee'], ps = [], i;
+  for (i = 0; i < 110; i++) ps.push({ x: W / 2, y: H * 0.35, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 14 - 4, s: 5 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: cols[i % 5] });
+  var t0 = Date.now();
+  (function f() {
+    var age = Date.now() - t0; x.clearRect(0, 0, W, H);
+    ps.forEach(function (p) { p.vy += 0.38; p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.globalAlpha = Math.max(0, 1 - age / 2600); x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+    if (age < 2600) requestAnimationFrame(f); else x.clearRect(0, 0, W, H);
+  })();
+}
+document.addEventListener('pointerdown', function (e) {
+  var b = e.target.closest && e.target.closest('.btn,.ico'); if (!b) return;
+  var r = b.getBoundingClientRect(), s = document.createElement('span'); s.className = 'rip';
+  s.style.left = (e.clientX - r.left) + 'px'; s.style.top = (e.clientY - r.top) + 'px'; b.appendChild(s);
+  setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 650);
+});
+function avColor(n) { var h = 0, i; for (i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) % 360; return 'hsl(' + h + ',60%,42%)'; }
 var token = null, me = null, es = null, curCode = null, seen = {}, names = [], stick = true;
 try { token = localStorage.getItem('charlas_t'); } catch (e) {}
 
@@ -219,7 +276,7 @@ function sendAuth(path, n, p, errId, form) {
   err.textContent = 'Conectando... si el servidor estaba dormido puede tardar hasta un minuto.';
   btn.disabled = true;
   api(path, 'POST', { name: Q(n).value, password: Q(p).value })
-    .then(function (r) { err.textContent = ''; Q(p).value = ''; btn.disabled = false; setSession(r); })
+    .then(function (r) { err.textContent = ''; Q(p).value = ''; btn.disabled = false; setSession(r); if (path === '/register') confetti(); })
     .catch(function (e) { err.style.color = 'var(--err)'; err.textContent = e.message; btn.disabled = false; });
 }
 Q('#lf').onsubmit = function (e) { e.preventDefault(); sendAuth('/login', '#ln', '#lp', '#le', this); };
@@ -236,6 +293,11 @@ function goHome() {
   closeStream(); curCode = null;
   Q('#hi').textContent = me || '';
   view('home');
+  if (pending) {
+    var pc = pending; pending = null; try { sessionStorage.removeItem('charlas_p'); } catch (e) {}
+    api('/join', 'POST', { code: pc }).then(function (r) { confetti(); openChat(r.chat.code); })
+      .catch(function (err) { Q('#jc').value = pc; Q('#jf').classList.remove('hidden'); toast(err.message); });
+  }
   api('/chats').then(function (r) {
     var ul = Q('#list'); ul.innerHTML = '';
     Q('#none').classList.toggle('hidden', r.chats.length > 0);
@@ -252,13 +314,13 @@ function goHome() {
 Q('#cf').onsubmit = function (e) {
   e.preventDefault();
   api('/chats', 'POST', { title: Q('#ct').value, description: Q('#cd').value, password: Q('#cp').value })
-    .then(function (r) { Q('#cf').reset(); Q('#cf').classList.add('hidden'); openChat(r.chat.code); })
+    .then(function (r) { Q('#cf').reset(); Q('#cf').classList.add('hidden'); confetti(); openChat(r.chat.code); })
     .catch(function (err) { Q('#ce').textContent = err.message; });
 };
 Q('#jf').onsubmit = function (e) {
   e.preventDefault();
   api('/join', 'POST', { code: Q('#jc').value, password: Q('#jp').value })
-    .then(function (r) { Q('#jf').reset(); Q('#jf').classList.add('hidden'); Q('#je').textContent = ''; openChat(r.chat.code); })
+    .then(function (r) { Q('#jf').reset(); Q('#jf').classList.add('hidden'); Q('#je').textContent = ''; confetti(); openChat(r.chat.code); })
     .catch(function (err) { Q('#je').textContent = err.message; });
 };
 
@@ -289,7 +351,7 @@ function updateLikes(id, likes) { if (seen[id]) setLike(seen[id], likes); }
 function like(id) {
   api('/chats/' + curCode + '/messages/' + id + '/like', 'POST')
     .then(function (r) { updateLikes(id, r.likes); })
-    .catch(function (err) { alert(err.message); });
+    .catch(function (err) { toast(err.message); });
 }
 function burst(w) {
   var s = document.createElement('span'); s.className = 'burst'; s.textContent = '❤️'; w.appendChild(s);
@@ -306,7 +368,7 @@ function addMsg(m, quiet) {
   var d = document.createElement('div'), n = document.createElement('b'), h = document.createElement('i');
   d.className = 'msg' + (m.user === me ? ' me' : '') + (quiet ? ' old' : '');
   d.dataset.id = m.id;
-  n.textContent = m.user; h.textContent = fmtTime(m.t); n.appendChild(h); d.appendChild(n);
+  var av = document.createElement('span'); av.className = 'av'; av.style.background = avColor(m.user); av.textContent = m.user.charAt(0).toUpperCase(); n.appendChild(av); n.appendChild(document.createTextNode(m.user)); h.textContent = fmtTime(m.t); n.appendChild(h); d.appendChild(n);
   if (m.img) {
     var w = document.createElement('div'), im = document.createElement('img'), tm = null;
     w.className = 'picwrap'; im.className = 'pic'; im.alt = 'Imagen enviada por ' + m.user; im.src = m.img;
@@ -363,9 +425,14 @@ function openChat(code) {
       }
     };
     Q('#st').focus();
-  }).catch(function (err) { if (err.status === 401) logout(); else alert(err.message); });
+  }).catch(function (err) { if (err.status === 401) logout(); else toast(err.message); });
 }
 Q('#back').onclick = goHome;
+Q('#cinv').onclick = function () {
+  var url = location.origin + '/#c=' + curCode;
+  if (navigator.share) navigator.share({ title: 'CHATDGP', text: 'Únete a mi chat en CHATDGP con el código ' + curCode, url: url }).catch(function () {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('🔗 Enlace de invitación copiado'); });
+};
 Q('#cmem').onclick = function () { Q('#memlist').classList.toggle('hidden'); };
 Q('#ccode').onclick = function () {
   var c = curCode;
@@ -394,7 +461,7 @@ Q('#sf').onsubmit = function (e) {
   var v = Q('#st').value.trim();
   if (!v) return;
   Q('#st').value = '';
-  api('/chats/' + curCode + '/messages', 'POST', { text: v }).catch(function (err) { alert(err.message); });
+  api('/chats/' + curCode + '/messages', 'POST', { text: v }).catch(function (err) { toast(err.message); });
 };
 function stat(t) { Q('#sstat').textContent = t; }
 function prep(file) {
@@ -430,13 +497,13 @@ Q('#fi').onchange = function () {
   stat('Preparando imagen…');
   prep(f).then(function (d) { stat('Enviando imagen…'); return api('/chats/' + curCode + '/images', 'POST', { data: d, text: cap }); })
     .then(function () { Q('#st').value = ''; stat(''); })
-    .catch(function (err) { stat(''); alert(err.message); });
+    .catch(function (err) { stat(''); toast(err.message); });
 };
 
 /* Arranque */
 if (token) {
   api('/me').then(function (r) { me = r.name; goHome(); }).catch(function () { logout(); });
-} else view('auth');
+} else { view('auth'); if (pending) { Q('#inv').textContent = '💌 Te han invitado a un chat (código ' + pending + '). Entra o crea tu cuenta para unirte.'; Q('#inv').classList.remove('hidden'); } }
 dbg(' · listo');
 })();
 </script>

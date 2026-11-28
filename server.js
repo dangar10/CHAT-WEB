@@ -29,11 +29,11 @@ function chkpw(pw, r) {
 
 // Límite de intentos (por IP) para registro y login.
 const tries = new Map();
-function limited(ip) {
+function limited(ip, max) {
   const now = Date.now(), r = tries.get(ip) || { n: 0, t: now };
   if (now - r.t > 10 * 60 * 1000) { r.n = 0; r.t = now; }
   r.n++; tries.set(ip, r);
-  return r.n > 15;
+  return r.n > (max || 15);
 }
 // Límite de mensajes por usuario.
 const flood = new Map();
@@ -96,7 +96,7 @@ const info = c => ({ code: c.code, title: c.title, description: c.description, o
 
 async function api(req, res, u) {
   const parts = u.pathname.slice(5).split('/').filter(Boolean), m = req.method;
-  const ip = req.socket.remoteAddress;
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
   let b = {};
   if (m === 'POST') b = await readBody(req, parts[2] === 'images' ? 1000000 : 10000);
 
@@ -111,7 +111,7 @@ async function api(req, res, u) {
     return send(res, 200, { token: newSession(name), name });
   }
   if (parts[0] === 'login' && m === 'POST') {
-    if (limited(ip)) return fail(res, 429, 'Demasiados intentos. Espera unos minutos.');
+    if (limited(ip, 60) || limited('n:' + String(b.name || '').trim().toLowerCase())) return fail(res, 429, 'Demasiados intentos. Espera unos minutos.');
     const user = db.users[String(b.name || '').trim().toLowerCase()];
     if (!user || !chkpw(String(b.password || ''), user.pw)) return fail(res, 400, 'Nombre o contraseña incorrectos.');
     return send(res, 200, { token: newSession(user.name), name: user.name });
@@ -149,7 +149,7 @@ async function api(req, res, u) {
   }
 
   if (parts[0] === 'join' && m === 'POST') {
-    if (limited(ip + 'j')) return fail(res, 429, 'Demasiados intentos. Espera unos minutos.');
+    if (limited(ip + 'j', 60)) return fail(res, 429, 'Demasiados intentos. Espera unos minutos.');
     const chat = db.chats[String(b.code || '').trim().toUpperCase()];
     if (!chat) return fail(res, 404, 'No existe ningún chat con ese código.');
     if (!chat.members.includes(me)) {
