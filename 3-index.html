@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Charlas: chats privados con código, sin correo</title>
+<meta name="description" content="Crea un chat y comparte su código, o entra al chat de un amigo. Solo necesitas un nombre y una contraseña: sin correo electrónico.">
+<meta property="og:title" content="Charlas: chats privados con código, sin correo">
+<meta property="og:description" content="Crea un chat y comparte su código. Solo necesitas un nombre y una contraseña.">
+<meta property="og:type" content="website">
+<style>
+:root{--bg:#f5f7fa;--panel:#fff;--tx:#14202e;--tx2:#5b6877;--ac:#0b7a63;--acx:#fff;--bd:#dde3ea;--me:#d8f3ea;--err:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#10161d;--panel:#18212b;--tx:#e8eef4;--tx2:#9aa8b6;--ac:#3cc9a5;--acx:#06251d;--bd:#2a3644;--me:#1d4a40;--err:#ff8a80}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px}
+h1{font-size:30px;margin:8px 0 6px}
+h2{font-size:18px;margin:24px 0 8px}
+p{margin:0 0 12px;color:var(--tx2)}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:14px;padding:18px}
+label{display:block;font-size:14px;margin:12px 0 4px}
+input,textarea{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--ac);color:var(--acx);border:0;border-radius:10px;padding:11px 18px;font-weight:600}
+.btn.alt{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.btn.big{width:100%;padding:18px;font-size:18px;margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin-bottom:6px}
+.tabs button{flex:1}
+.tabs .on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.err{color:var(--err);min-height:22px;margin:10px 0 0;font-size:14px}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.list{list-style:none;margin:0;padding:0}
+.list li button{width:100%;text-align:left;background:var(--panel);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.list small{display:block;color:var(--tx2)}
+.hidden{display:none!important}
+#chat{display:flex;flex-direction:column;height:100%;max-width:760px;margin:0 auto}
+.chead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--bd);background:var(--panel)}
+.chead h2{margin:0;font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.code{font:600 15px ui-monospace,Menlo,Consolas,monospace;border:1px dashed var(--ac);border-radius:8px;padding:4px 8px;background:transparent;color:var(--tx)}
+#msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:80%;background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:var(--me);border-color:transparent}
+.msg b{display:block;font-size:12px;color:var(--tx2);margin-bottom:2px}
+.msg i{font-size:11px;color:var(--tx2);font-style:normal;margin-left:8px}
+#sf{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--bd);background:var(--panel)}
+#sf input{flex:1}
+#regbox{display:none}
+#regbox:target{display:block}
+#regbox:target ~ #loginbox{display:none}
+a.btn{display:block;text-align:center;text-decoration:none;width:100%}
+button,a,input{touch-action:manipulation}
+#dbg{font-size:12px;color:var(--tx2);text-align:center;margin:8px 16px}
+</style>
+</head>
+<body>
+
+<section id="auth" class="wrap hidden">
+  <h1>Charlas</h1>
+  <p>Chats privados que se abren con un código. Sin correo electrónico: solo un nombre y una contraseña.</p>
+  <div class="card" id="regbox">
+    <h2 style="margin-top:0">Crear cuenta nueva</h2>
+    <form id="rf" method="post" action="/">
+      <label for="rn">Elige un nombre de usuario (3 a 20 caracteres)</label>
+      <input id="rn" autocomplete="username" maxlength="20" required>
+      <label for="rp">Elige una contraseña (mínimo 6 caracteres)</label>
+      <input id="rp" type="password" autocomplete="new-password" maxlength="100" required>
+      <p class="err" id="re" role="alert"></p>
+      <button class="btn" style="width:100%">Crear mi cuenta</button>
+    </form>
+    <p style="margin:18px 0 8px;text-align:center">¿Ya tienes cuenta?</p>
+    <a class="btn alt" href="#loginbox" id="gol">Volver a Entrar</a>
+  </div>
+  <div class="card" id="loginbox">
+    <h2 style="margin-top:0">Entrar</h2>
+    <form id="lf" method="post" action="/">
+      <label for="ln">Nombre de usuario</label>
+      <input id="ln" autocomplete="username" maxlength="20" required>
+      <label for="lp">Contraseña</label>
+      <input id="lp" type="password" autocomplete="current-password" maxlength="100" required>
+      <p class="err" id="le" role="alert"></p>
+      <button class="btn" style="width:100%">Entrar</button>
+    </form>
+    <p style="margin:18px 0 8px;text-align:center">¿Todavía no tienes cuenta?</p>
+    <a class="btn alt" href="#regbox" id="gor">Crear cuenta nueva</a>
+  </div>
+  <h2>Cómo funciona</h2>
+  <p>Crea una cuenta con tu nombre y una contraseña. Después puedes crear un chat, que recibe un código de 6 caracteres, o entrar en el chat de otra persona escribiendo su código.</p>
+</section>
+
+<section id="home" class="wrap hidden">
+  <div class="top"><h1>Charlas</h1><div><span id="hi"></span> <button class="btn alt" id="out">Salir</button></div></div>
+  <button class="btn big" id="bc">Crear chat</button>
+  <button class="btn big alt" id="bj">Entrar con un código</button>
+
+  <form id="cf" class="card hidden">
+    <h2 style="margin-top:0">Crear chat</h2>
+    <label for="ct">Nombre del chat</label><input id="ct" maxlength="50" required>
+    <label for="cd">Descripción (opcional)</label><textarea id="cd" rows="2" maxlength="200"></textarea>
+    <label for="cp">Contraseña del chat (opcional)</label><input id="cp" type="password" maxlength="50" autocomplete="new-password">
+    <p class="err" id="ce" role="alert"></p>
+    <button class="btn">Crear y entrar</button>
+  </form>
+
+  <form id="jf" class="card hidden">
+    <h2 style="margin-top:0">Entrar con un código</h2>
+    <label for="jc">Código del chat</label><input id="jc" maxlength="6" autocapitalize="characters" required>
+    <label for="jp">Contraseña del chat (solo si tiene)</label><input id="jp" type="password" maxlength="50" autocomplete="off">
+    <p class="err" id="je" role="alert"></p>
+    <button class="btn">Entrar</button>
+  </form>
+
+  <h2>Tus chats</h2>
+  <ul class="list" id="list"></ul>
+  <p id="none" class="hidden">Todavía no estás en ningún chat.</p>
+</section>
+
+<section id="chat" class="hidden">
+  <div class="chead">
+    <button class="btn alt" id="back" aria-label="Volver">←</button>
+    <h2 id="ctitle"></h2>
+    <button class="code" id="ccode" title="Copiar código"></button>
+  </div>
+  <div id="msgs" aria-live="polite"></div>
+  <form id="sf"><input id="st" maxlength="1000" placeholder="Escribe un mensaje" autocomplete="off" aria-label="Mensaje"><button class="btn">Enviar</button></form>
+</section>
+
+<p id="dbg">Estado: JavaScript sin ejecutar</p>
+<script>
+var dbgEl = document.getElementById('dbg');
+function dbg(t) { dbgEl.textContent += t; }
+window.onerror = function (m, u, l) { dbg(' | ERROR: ' + m + ' (línea ' + l + ')'); };
+window.addEventListener('unhandledrejection', function (e) { dbg(' | ERROR: ' + ((e.reason && e.reason.message) || e.reason)); });
+dbgEl.textContent = 'Estado: JavaScript activo';
+(function () {
+var charlasQ = function (s) { return document.querySelector(s); };
+var token = null, me = null, es = null, curCode = null, seen = {}, mode = 'login';
+try { token = localStorage.getItem('charlas_t'); } catch (e) {}
+
+function api(path, method, body) {
+  var h = { 'Content-Type': 'application/json' };
+  if (token) h.Authorization = 'Bearer ' + token;
+  return fetch('/api' + path, { method: method || 'GET', headers: h, body: body ? JSON.stringify(body) : undefined })
+    .then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) { var e = new Error(j.error || 'Algo ha fallado.'); e.status = r.status; throw e; }
+        return j;
+      });
+    });
+}
+function view(id) {
+  ['auth', 'home', 'chat'].forEach(function (v) { charlasQ('#' + v).classList.toggle('hidden', v !== id); });
+}
+function setSession(r) {
+  token = r.token; me = r.name;
+  try { localStorage.setItem('charlas_t', token); } catch (e) {}
+  goHome();
+}
+function logout() {
+  if (es) es.close();
+  token = null; me = null;
+  try { localStorage.removeItem('charlas_t'); } catch (e) {}
+  view('auth'); location.hash = '#loginbox';
+}
+
+/* Acceso */
+function sendAuth(path, n, p, errId, form) {
+  var err = charlasQ(errId), btn = form.querySelector('button');
+  err.style.color = 'var(--tx2)';
+  err.textContent = 'Conectando... si el servidor estaba dormido puede tardar hasta un minuto.';
+  btn.disabled = true;
+  api(path, 'POST', { name: charlasQ(n).value, password: charlasQ(p).value })
+    .then(function (r) { err.textContent = ''; charlasQ(p).value = ''; btn.disabled = false; setSession(r); })
+    .catch(function (e) { err.style.color = 'var(--err)'; err.textContent = e.message; btn.disabled = false; });
+}
+charlasQ('#lf').onsubmit = function (e) { e.preventDefault(); sendAuth('/login', '#ln', '#lp', '#le', this); };
+charlasQ('#rf').onsubmit = function (e) { e.preventDefault(); sendAuth('/register', '#rn', '#rp', '#re', this); };
+charlasQ('#out').onclick = function () { api('/logout', 'POST').catch(function () {}); logout(); };
+
+/* Inicio */
+function toggle(id) {
+  ['cf', 'jf'].forEach(function (f) { charlasQ('#' + f).classList.toggle('hidden', f !== id || !charlasQ('#' + f).classList.contains('hidden')); });
+}
+charlasQ('#bc').onclick = function () { toggle('cf'); };
+charlasQ('#bj').onclick = function () { toggle('jf'); };
+function goHome() {
+  if (es) { es.close(); es = null; }
+  curCode = null;
+  charlasQ('#hi').textContent = me || '';
+  view('home');
+  api('/chats').then(function (r) {
+    var ul = charlasQ('#list'); ul.innerHTML = '';
+    charlasQ('#none').classList.toggle('hidden', r.chats.length > 0);
+    r.chats.forEach(function (c) {
+      var li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('small');
+      b.textContent = c.title; s.textContent = 'Código ' + c.code + ' · ' + c.members + (c.members === 1 ? ' miembro' : ' miembros');
+      b.appendChild(s); b.onclick = function () { openChat(c.code); };
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }).catch(function (err) { if (err.status === 401) logout(); });
+}
+charlasQ('#cf').onsubmit = function (e) {
+  e.preventDefault();
+  api('/chats', 'POST', { title: charlasQ('#ct').value, description: charlasQ('#cd').value, password: charlasQ('#cp').value })
+    .then(function (r) { charlasQ('#cf').reset(); charlasQ('#cf').classList.add('hidden'); openChat(r.chat.code); })
+    .catch(function (err) { charlasQ('#ce').textContent = err.message; });
+};
+charlasQ('#jf').onsubmit = function (e) {
+  e.preventDefault();
+  api('/join', 'POST', { code: charlasQ('#jc').value, password: charlasQ('#jp').value })
+    .then(function (r) { charlasQ('#jf').reset(); charlasQ('#jf').classList.add('hidden'); openChat(r.chat.code); })
+    .catch(function (err) { charlasQ('#je').textContent = err.message; });
+};
+
+/* Chat */
+function addMsg(m) {
+  if (seen[m.id]) return;
+  seen[m.id] = 1;
+  var box = charlasQ('#msgs'), near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  var d = document.createElement('div'), n = document.createElement('b'), t = document.createElement('span'), h = document.createElement('i');
+  d.className = 'msg' + (m.user === me ? ' me' : '');
+  n.textContent = m.user; t.textContent = m.text;
+  h.textContent = new Date(m.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  n.appendChild(h); d.appendChild(n); d.appendChild(t); box.appendChild(d);
+  if (near || m.user === me) box.scrollTop = box.scrollHeight;
+}
+function openChat(code) {
+  api('/chats/' + code).then(function (r) {
+    if (es) es.close();
+    curCode = r.chat.code; seen = {};
+    charlasQ('#ctitle').textContent = r.chat.title; charlasQ('#ccode').textContent = r.chat.code;
+    charlasQ('#msgs').innerHTML = '';
+    r.messages.forEach(addMsg);
+    charlasQ('#msgs').scrollTop = charlasQ('#msgs').scrollHeight;
+    view('chat');
+    es = new EventSource('/api/chats/' + curCode + '/stream?token=' + encodeURIComponent(token));
+    es.onmessage = function (ev) { addMsg(JSON.parse(ev.data)); };
+    charlasQ('#st').focus();
+  }).catch(function (err) { if (err.status === 401) logout(); else alert(err.message); });
+}
+charlasQ('#back').onclick = goHome;
+charlasQ('#ccode').onclick = function () {
+  var c = curCode;
+  if (navigator.clipboard) navigator.clipboard.writeText(c).then(function () {
+    charlasQ('#ccode').textContent = 'Copiado'; setTimeout(function () { charlasQ('#ccode').textContent = c; }, 1200);
+  });
+};
+charlasQ('#sf').onsubmit = function (e) {
+  e.preventDefault();
+  var v = charlasQ('#st').value.trim();
+  if (!v) return;
+  charlasQ('#st').value = '';
+  api('/chats/' + curCode + '/messages', 'POST', { text: v }).catch(function (err) { alert(err.message); });
+};
+
+/* Arranque */
+if (token) {
+  api('/me').then(function (r) { me = r.name; goHome(); }).catch(function () { logout(); });
+} else view('auth');
+dbg(' · listo');
+})();
+</script>
+</body>
+</html>
