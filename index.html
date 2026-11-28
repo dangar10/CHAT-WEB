@@ -53,19 +53,31 @@ button{font:inherit;cursor:pointer}
 <section id="auth" class="wrap hidden">
   <h1>Charlas</h1>
   <p>Chats privados que se abren con un código. Sin correo electrónico: solo un nombre y una contraseña.</p>
-  <div class="card">
-    <div class="tabs">
-      <button type="button" class="btn alt on" id="tl">Entrar</button>
-      <button type="button" class="btn alt" id="tr">Crear cuenta</button>
-    </div>
-    <form id="af">
-      <label for="an">Nombre de usuario</label>
-      <input id="an" autocomplete="username" maxlength="20" required>
-      <label for="ap">Contraseña</label>
-      <input id="ap" type="password" autocomplete="current-password" maxlength="100" required>
-      <p class="err" id="ae" role="alert"></p>
-      <button class="btn" id="ab" style="width:100%">Entrar</button>
+  <div class="card" id="loginbox">
+    <h2 style="margin-top:0">Entrar</h2>
+    <form id="lf">
+      <label for="ln">Nombre de usuario</label>
+      <input id="ln" autocomplete="username" maxlength="20" required>
+      <label for="lp">Contraseña</label>
+      <input id="lp" type="password" autocomplete="current-password" maxlength="100" required>
+      <p class="err" id="le" role="alert"></p>
+      <button class="btn" style="width:100%">Entrar</button>
     </form>
+    <p style="margin:18px 0 8px;text-align:center">¿Todavía no tienes cuenta?</p>
+    <button type="button" class="btn alt" id="gor" style="width:100%">Crear cuenta nueva</button>
+  </div>
+  <div class="card hidden" id="regbox">
+    <h2 style="margin-top:0">Crear cuenta nueva</h2>
+    <form id="rf">
+      <label for="rn">Elige un nombre de usuario (3 a 20 caracteres)</label>
+      <input id="rn" autocomplete="username" maxlength="20" required>
+      <label for="rp">Elige una contraseña (mínimo 6 caracteres)</label>
+      <input id="rp" type="password" autocomplete="new-password" maxlength="100" required>
+      <p class="err" id="re" role="alert"></p>
+      <button class="btn" style="width:100%">Crear mi cuenta</button>
+    </form>
+    <p style="margin:18px 0 8px;text-align:center">¿Ya tienes cuenta?</p>
+    <button type="button" class="btn alt" id="gol" style="width:100%">Volver a Entrar</button>
   </div>
   <h2>Cómo funciona</h2>
   <p>Crea una cuenta con tu nombre y una contraseña. Después puedes crear un chat, que recibe un código de 6 caracteres, o entrar en el chat de otra persona escribiendo su código.</p>
@@ -136,25 +148,28 @@ function logout() {
   if (es) es.close();
   token = null; me = null;
   try { localStorage.removeItem('charlas_t'); } catch (e) {}
-  view('auth');
+  view('auth'); showAuth('login');
 }
 
 /* Acceso */
-function setMode(m) {
-  mode = m;
-  $('#tl').classList.toggle('on', m === 'login'); $('#tr').classList.toggle('on', m === 'reg');
-  $('#ab').textContent = m === 'login' ? 'Entrar' : 'Crear cuenta';
-  $('#ap').autocomplete = m === 'login' ? 'current-password' : 'new-password';
-  $('#ae').textContent = '';
+function showAuth(w) {
+  $('#loginbox').classList.toggle('hidden', w === 'reg');
+  $('#regbox').classList.toggle('hidden', w !== 'reg');
+  $('#le').textContent = ''; $('#re').textContent = '';
 }
-$('#tl').onclick = function () { setMode('login'); };
-$('#tr').onclick = function () { setMode('reg'); };
-$('#af').onsubmit = function (e) {
-  e.preventDefault();
-  api(mode === 'login' ? '/login' : '/register', 'POST', { name: $('#an').value, password: $('#ap').value })
-    .then(function (r) { $('#ap').value = ''; setSession(r); })
-    .catch(function (err) { $('#ae').textContent = err.message; });
-};
+$('#gor').onclick = function () { showAuth('reg'); };
+$('#gol').onclick = function () { showAuth('login'); };
+function sendAuth(path, n, p, errId, form) {
+  var err = $(errId), btn = form.querySelector('button');
+  err.style.color = 'var(--tx2)';
+  err.textContent = 'Conectando... si el servidor estaba dormido puede tardar hasta un minuto.';
+  btn.disabled = true;
+  api(path, 'POST', { name: $(n).value, password: $(p).value })
+    .then(function (r) { err.textContent = ''; $(p).value = ''; btn.disabled = false; setSession(r); })
+    .catch(function (e) { err.style.color = 'var(--err)'; err.textContent = e.message; btn.disabled = false; });
+}
+$('#lf').onsubmit = function (e) { e.preventDefault(); sendAuth('/login', '#ln', '#lp', '#le', this); };
+$('#rf').onsubmit = function (e) { e.preventDefault(); sendAuth('/register', '#rn', '#rp', '#re', this); };
 $('#out').onclick = function () { api('/logout', 'POST').catch(function () {}); logout(); };
 
 /* Inicio */
