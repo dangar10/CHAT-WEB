@@ -206,9 +206,9 @@ async function api(req, res, u) {
   if (parts[0] === 'join' && m === 'POST') {
     if (limited(ip + 'j', 60)) return fail(res, 429, 'Demasiados intentos. Espera unos minutos.');
     const chat = db.chats[String(b.code || '').trim().toUpperCase()];
-    if (!chat) return fail(res, 404, 'No existe ningún chat con ese código.');
+    if (!chat) return fail(res, 404, 'No existe ningún chat con ese código. Revisa que lo hayas escrito entero (6 letras y números).');
     if (!chat.members.includes(me)) {
-      if (chat.pw && !chkpw(String(b.password || ''), chat.pw)) return fail(res, 403, 'La contraseña del chat es incorrecta.');
+      if (chat.pw && !chkpw(String(b.password || ''), chat.pw)) return fail(res, 403, b.password ? 'La contraseña del chat es incorrecta.' : 'Este chat tiene contraseña. Escríbela en la casilla de abajo.');
       if (chat.members.length >= 200) return fail(res, 400, 'El chat está lleno.');
       chat.members.push(me); save();
       bcast(chat.code, { type: 'join', user: me, members: chat.members.length });

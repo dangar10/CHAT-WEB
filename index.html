@@ -163,7 +163,7 @@ body::after{width:42vmax;height:42vmax;right:-14vmax;bottom:-12vmax;background:r
     <h2 style="margin-top:0">Crear chat</h2>
     <label for="ct">Nombre del chat</label><input id="ct" maxlength="50" required>
     <label for="cd">Descripción (opcional)</label><textarea id="cd" rows="2" maxlength="200"></textarea>
-    <label for="cp">Contraseña del chat (opcional)</label><input id="cp" type="password" maxlength="50" autocomplete="new-password">
+    <label for="cp">Contraseña del chat (opcional: déjala vacía para que entre cualquiera con el código)</label><input id="cp" type="text" maxlength="50" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" style="-webkit-text-security:disc">
     <p class="err" id="ce" role="alert"></p>
     <button class="btn">Crear y entrar</button>
   </form>
@@ -171,7 +171,7 @@ body::after{width:42vmax;height:42vmax;right:-14vmax;bottom:-12vmax;background:r
   <form id="jf" class="card hidden">
     <h2 style="margin-top:0">Entrar con un código</h2>
     <label for="jc">Código del chat</label><input id="jc" maxlength="6" autocapitalize="characters" required>
-    <label for="jp">Contraseña del chat (solo si tiene)</label><input id="jp" type="password" maxlength="50" autocomplete="off">
+    <label for="jp">Contraseña del chat (solo si tiene; si no, déjala vacía)</label><input id="jp" type="text" maxlength="50" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" style="-webkit-text-security:disc">
     <p class="err" id="je" role="alert"></p>
     <button class="btn">Entrar</button>
   </form>
@@ -287,8 +287,8 @@ Q('#out').onclick = function () { api('/logout', 'POST').catch(function () {}); 
 function toggle(id) {
   ['cf', 'jf'].forEach(function (f) { Q('#' + f).classList.toggle('hidden', f !== id || !Q('#' + f).classList.contains('hidden')); });
 }
-Q('#bc').onclick = function () { toggle('cf'); };
-Q('#bj').onclick = function () { toggle('jf'); };
+Q('#bc').onclick = function () { toggle('cf'); Q('#cp').value = ''; };
+Q('#bj').onclick = function () { toggle('jf'); Q('#jp').value = ''; };
 function goHome() {
   closeStream(); curCode = null;
   Q('#hi').textContent = me || '';
@@ -321,7 +321,7 @@ Q('#jf').onsubmit = function (e) {
   e.preventDefault();
   api('/join', 'POST', { code: Q('#jc').value, password: Q('#jp').value })
     .then(function (r) { Q('#jf').reset(); Q('#jf').classList.add('hidden'); Q('#je').textContent = ''; confetti(); openChat(r.chat.code); })
-    .catch(function (err) { Q('#je').textContent = err.message; });
+    .catch(function (err) { Q('#je').textContent = err.message; if (/tiene contraseña/.test(err.message)) Q('#jp').focus(); });
 };
 
 /* Chat */
