@@ -8,7 +8,15 @@ const PUB = path.join(__dirname, 'public');
 const DAY30 = 30 * 24 * 3600 * 1000;
 
 let db = { users: {}, chats: {}, sessions: {} };
-const RURL = process.env.UPSTASH_REDIS_REST_URL, RTOK = process.env.UPSTASH_REDIS_REST_TOKEN;
+let cfg = {};
+try { cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8')); } catch (e) {}
+// Limpia los datos de Upstash aunque se hayan pegado con comillas o con el bloque .env entero
+const unq = v => String(v || '').trim().replace(/^["']+|["']+$/g, '').trim();
+const rawU = String(process.env.UPSTASH_REDIS_REST_URL || cfg.url || ''), rawT = String(process.env.UPSTASH_REDIS_REST_TOKEN || cfg.token || '');
+const mU = /https?:\/\/[^\s"']+/.exec(rawU);
+const mT = /UPSTASH_REDIS_REST_TOKEN\s*=\s*["']?([^\s"']+)/.exec(rawU + '\n' + rawT);
+const RURL = mU ? mU[0] : unq(rawU);
+const RTOK = mT ? mT[1] : unq(rawT.split(/\s+/)[0]);
 const REDIS = !!(RURL && RTOK);
 const last = {}; // clave -> último texto guardado en Redis
 
