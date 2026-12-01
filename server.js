@@ -93,6 +93,30 @@ async function getImg(id) {
   try { return fs.readFileSync(path.join(UPLOADS, id + '.jpg')); } catch (e) { return null; }
 }
 
+// IndexNow: la web avisa sola a Bing, Yandex y otros buscadores cuando cambia (no usa cuentas)
+const INDEXNOW_KEY = '20d3b0d773ac557346ee9af63ec16f4c';
+const INDEXNOW_URL = process.env.INDEXNOW_URL || 'https://api.indexnow.org/indexnow';
+const SITE = (process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || 'https://chat-web-fqzl.onrender.com').replace(/\/+$/, '');
+let indexnowStatus = 'sin enviar';
+async function pingIndexNow() {
+  try {
+    const file = [path.join(PUB, 'index.html'), path.join(__dirname, 'index.html')].find(f => fs.existsSync(f));
+    const h = crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex');
+    let prev = '';
+    try { prev = REDIS ? ((await rcmd([['GET', 'cd:indexnow']]))[0] || '') : fs.readFileSync(DATA + '.indexnow', 'utf8'); } catch (e) {}
+    if (prev === h) { indexnowStatus = 'ya enviado (la página no ha cambiado)'; return; }
+    const r = await fetch(INDEXNOW_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({ host: new URL(SITE).host, key: INDEXNOW_KEY, keyLocation: SITE + '/' + INDEXNOW_KEY + '.txt', urlList: [SITE + '/'] })
+    });
+    indexnowStatus = 'enviado, respuesta ' + r.status;
+    console.log('IndexNow: ' + indexnowStatus);
+    if (r.status === 200 || r.status === 202) {
+      try { if (REDIS) await rcmd([['SET', 'cd:indexnow', h]]); else fs.writeFileSync(DATA + '.indexnow', h); } catch (e) {}
+    }
+  } catch (e) { indexnowStatus = 'error: ' + e.message; console.error('IndexNow: ' + e.message); }
+}
+
 // Contraseñas: scrypt con sal. Nunca se guardan en claro.
 const hash = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
 function mkpw(pw) { const salt = crypto.randomBytes(16).toString('hex'); return { salt, hash: hash(pw, salt) }; }
@@ -167,17 +191,38 @@ function newCode() {
     if (!db.chats[c]) return c;
   }
 }
-const info = c => ({ code: c.code, title: c.title, description: c.description, owner: c.owner, locked: !!c.pw, members: c.members.length });
+const info = c => ({ code: c.code, title: c.title, description: c.description, owner: c.owner, locked: !!c.pw, members: c.members.length, status: c.status || 'active' });
 
 async function api(req, res, u) {
   const parts = u.pathname.slice(5).split('/').filter(Boolean), m = req.method;
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
   let b = {};
-  if (m === 'POST') b = await readBody(req, parts[2] === 'images' ? 600000 : 10000);
+  if (m === 'POST' && parts[2] !== 'videos') b = await readBody(req, parts[2] === 'images' ? 600000 : 10000);
 
   if (parts[0] === 'health') {
     let host = null; try { host = new URL(RURL).host; } catch (e) {}
-    return send(res, 200, { ok: true, almacenamiento: REDIS ? 'redis' : 'archivo', redisConfigurado: !!(RURL && RTOK), host, error: redisError });
+    return send(res, 200, { ok: true, almacenamiento: REDIS ? 'redis' : 'archivo', redisConfigurado: !!(RURL && RTOK), host, error: redisError, indexnow: indexnowStatus });
+  }
+
+  if (parts[0] === 'manager' && m === 'POST') {
+    if (limited('mgr:' + ip, 12) || limited('mgr:all', 60)) return fail(res, 429, 'Demasiados intentos. Espera unos minutos.');
+    if (!mgrCodeOk(b.code)) return fail(res, 403, 'Código incorrecto.');
+    if (parts[1] === 'check') return send(res, 200, { ok: true });
+    if (parts[1] === 'login') {
+      const user = db.users[String(b.name || '').trim().toLowerCase()];
+      if (!user || user.role !== 'manager' || !chkpw(String(b.password || ''), user.pw)) return fail(res, 400, 'Nombre o contraseña de gerente incorrectos.');
+      return send(res, 200, { token: newSession(user.name), name: user.name, role: 'manager' });
+    }
+    if (parts[1] === 'register') {
+      const name = String(b.name || '').trim(), pw = String(b.password || '');
+      if (!/^[\p{L}\p{N}_ .-]{3,20}$/u.test(name)) return fail(res, 400, 'El nombre debe tener de 3 a 20 caracteres (letras, números, espacios, _ . -).');
+      if (pw.length < 6 || pw.length > 100) return fail(res, 400, 'La contraseña debe tener al menos 6 caracteres.');
+      if (db.users[name.toLowerCase()]) return fail(res, 409, 'Ese nombre ya está en uso.');
+      if (Object.values(db.users).filter(u => u.role === 'manager').length >= 3) return fail(res, 400, 'Ya existe el máximo de cuentas de gerente (3).');
+      db.users[name.toLowerCase()] = { name, pw: mkpw(pw), created: Date.now(), role: 'manager' };
+      return send(res, 200, { token: newSession(name), name, role: 'manager' });
+    }
+    return fail(res, 404, 'No encontrado.');
   }
 
   if (parts[0] === 'register' && m === 'POST') {
@@ -194,13 +239,44 @@ async function api(req, res, u) {
     if (limited(ip, 60) || limited('n:' + String(b.name || '').trim().toLowerCase())) return fail(res, 429, 'Demasiados intentos. Espera unos minutos.');
     const user = db.users[String(b.name || '').trim().toLowerCase()];
     if (!user || !chkpw(String(b.password || ''), user.pw)) return fail(res, 400, 'Nombre o contraseña incorrectos.');
+    if (user.role === 'manager') return fail(res, 400, 'Esta cuenta es de gerente. Usa el botón «Gerente».');
     return send(res, 200, { token: newSession(user.name), name: user.name });
   }
 
   const me = auth(req, u);
   if (!me) return fail(res, 401, 'Inicia sesión para continuar.');
 
-  if (parts[0] === 'me') return send(res, 200, { name: me });
+  if (parts[0] === 'me') return send(res, 200, { name: me, role: isMgr(me) ? 'manager' : 'user' });
+
+  if (parts[0] === 'admin') {
+    if (!isMgr(me)) return fail(res, 403, 'Solo para el gerente.');
+    if (parts[1] === 'stream' && m === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+      res.write(':ok\n\n');
+      mgrStreams.add(res);
+      const hb = setInterval(() => res.write(':hb\n\n'), 25000);
+      req.on('close', () => { clearInterval(hb); mgrStreams.delete(res); });
+      return;
+    }
+    if (parts[1] === 'chats' && parts.length === 2 && m === 'GET') {
+      const list = Object.values(db.chats).map(c => ({ code: c.code, title: c.title, owner: c.owner, status: c.status || 'active', members: c.members.length, messages: c.messages.length, created: c.created })).sort((a, z) => z.created - a.created);
+      return send(res, 200, { chats: list });
+    }
+    if (parts[1] === 'chats' && parts[2] && m === 'POST') {
+      const chat = db.chats[parts[2].toUpperCase()];
+      if (!chat) return fail(res, 404, 'Chat no encontrado.');
+      if (parts[3] === 'approve') { chat.status = 'active'; save(); return send(res, 200, { ok: true }); }
+      if (parts[3] === 'reject' || parts[3] === 'delete') { removeChat(chat); return send(res, 200, { ok: true }); }
+      if (parts[3] === 'messages' && parts[5] === 'delete') {
+        const i = chat.messages.findIndex(x => String(x.id) === parts[4]);
+        if (i < 0) return fail(res, 404, 'Mensaje no encontrado.');
+        const msg = chat.messages.splice(i, 1)[0];
+        dropMedia(msg); save(); bcast(chat.code, { type: 'del', id: msg.id });
+        return send(res, 200, { ok: true });
+      }
+    }
+    return fail(res, 404, 'No encontrado.');
+  }
 
   if (parts[0] === 'logout' && m === 'POST') {
     const t = (req.headers.authorization || '').replace(/^Bearer /, '');
@@ -222,9 +298,11 @@ async function api(req, res, u) {
     if (desc.length > 200) return fail(res, 400, 'La descripción admite hasta 200 caracteres.');
     if (pw && (pw.length < 4 || pw.length > 50)) return fail(res, 400, 'La contraseña del chat debe tener de 4 a 50 caracteres.');
     if (Object.values(db.chats).filter(c => c.owner === me).length >= 20) return fail(res, 400, 'Has alcanzado el máximo de 20 chats creados.');
+    if (!isMgr(me) && Object.values(db.chats).filter(c => c.owner === me && c.status === 'pending').length >= 3) return fail(res, 400, 'Ya tienes 3 chats esperando la aprobación del gerente.');
     const code = newCode();
-    db.chats[code] = { code, title, description: desc, owner: me, pw: pw ? mkpw(pw) : null, members: [me], messages: [], next: 1, created: Date.now() };
+    db.chats[code] = { code, title, description: desc, owner: me, pw: pw ? mkpw(pw) : null, members: [me], messages: [], next: 1, created: Date.now(), status: isMgr(me) ? 'active' : 'pending' };
     save();
+    if (db.chats[code].status === 'pending') mgrBcast({ type: 'request', chat: { code, title, owner: me } });
     return send(res, 200, { chat: info(db.chats[code]) });
   }
 
@@ -232,6 +310,7 @@ async function api(req, res, u) {
     if (limited(ip + 'j', 60)) return fail(res, 429, 'Demasiados intentos. Espera unos minutos.');
     const chat = db.chats[String(b.code || '').trim().toUpperCase()];
     if (!chat) return fail(res, 404, 'No existe ningún chat con ese código. Revisa que lo hayas escrito entero (6 letras y números).');
+    if (chat.status === 'pending') return fail(res, 403, 'Este chat todavía no ha sido aprobado por el gerente.');
     if (!chat.members.includes(me)) {
       if (chat.pw && !chkpw(String(b.password || ''), chat.pw)) return fail(res, 403, b.password ? 'La contraseña del chat es incorrecta.' : 'Este chat tiene contraseña. Escríbela en la casilla de abajo.');
       if (chat.members.length >= 200) return fail(res, 400, 'El chat está lleno.');
@@ -244,13 +323,15 @@ async function api(req, res, u) {
   if (parts[0] === 'chats' && parts[1]) {
     const chat = db.chats[parts[1].toUpperCase()];
     if (!chat) return fail(res, 404, 'Chat no encontrado.');
-    if (!chat.members.includes(me)) return fail(res, 403, 'No eres miembro de este chat.');
+    const mgr = isMgr(me);
+    if (chat.status === 'pending' && !mgr) return fail(res, 403, 'Este chat está esperando la aprobación del gerente.');
+    if (!chat.members.includes(me) && !mgr) return fail(res, 403, 'No eres miembro de este chat.');
 
     if (parts.length === 2 && m === 'GET') return send(res, 200, { chat: Object.assign(info(chat), { memberNames: chat.members }), messages: chat.messages.slice(-200) });
 
     const pushMsg = msg => {
       chat.messages.push(msg);
-      if (chat.messages.length > 500) dropImg(chat.messages.shift().img);
+      if (chat.messages.length > 500) dropMedia(chat.messages.shift());
       save();
       bcast(chat.code, { type: 'msg', msg });
     };
@@ -275,10 +356,26 @@ async function api(req, res, u) {
       return send(res, 200, { ok: true });
     }
 
+    if (parts[2] === 'videos' && parts.length === 3 && m === 'POST') {
+      const LIM = 5300000, MSG = 'El vídeo es demasiado grande (máximo 5 MB, unos 10 a 15 segundos).';
+      if ((+req.headers['content-length'] || 0) > LIM) return fail(res, 413, MSG);
+      if (flooded(me)) return fail(res, 429, 'Vas demasiado rápido. Espera un momento.');
+      let buf; try { buf = await readRaw(req, LIM); } catch (e) { return fail(res, 413, MSG); }
+      const ftyp = buf.length > 12 && buf.slice(4, 8).toString('latin1') === 'ftyp';
+      const webm = buf.length > 4 && buf[0] === 0x1A && buf[1] === 0x45 && buf[2] === 0xDF && buf[3] === 0xA3;
+      if (!ftyp && !webm) return fail(res, 400, 'Formato de vídeo no válido (usa MP4, MOV o WebM).');
+      const ext = webm ? 'webm' : (buf.slice(8, 12).toString('latin1') === 'qt  ' ? 'mov' : 'mp4');
+      const name = crypto.randomBytes(16).toString('hex') + '.' + ext;
+      try { await putVid(name, buf); } catch (e) { return fail(res, 500, 'No se pudo guardar el vídeo.'); }
+      let text = ''; try { text = decodeURIComponent(String(req.headers['x-caption'] || '')).trim().slice(0, 300); } catch (e) {}
+      pushMsg({ id: chat.next++, user: me, text, vid: '/vid/' + name, t: Date.now(), likes: [] });
+      return send(res, 200, { ok: true });
+    }
+
     if (parts[2] === 'messages' && parts[4] === 'like' && m === 'POST') {
       const msg = chat.messages.find(x => String(x.id) === parts[3]);
       if (!msg) return fail(res, 404, 'Mensaje no encontrado.');
-      if (!msg.img) return fail(res, 400, 'Solo se puede dar me gusta a las imágenes.');
+      if (!msg.img && !msg.vid) return fail(res, 400, 'Solo se puede dar me gusta a imágenes y vídeos.');
       msg.likes = msg.likes || [];
       const i = msg.likes.indexOf(me);
       if (i >= 0) msg.likes.splice(i, 1); else msg.likes.push(me);
@@ -299,7 +396,7 @@ async function api(req, res, u) {
 
     if (parts[2] === 'leave' && m === 'POST') {
       chat.members = chat.members.filter(x => x !== me);
-      if (!chat.members.length) { chat.messages.forEach(x => dropImg(x.img)); delete db.chats[chat.code]; }
+      if (!chat.members.length) { chat.messages.forEach(dropMedia); delete db.chats[chat.code]; }
       save();
       return send(res, 200, { ok: true });
     }
@@ -321,6 +418,77 @@ function serve(p, res) {
   });
 }
 
+// ---- Gerente ----
+const MGR_SALT = 'bfd16af23226a598577cc3aa7915e99d';
+const MGR_HASH = '6ab010f97c2801d9f3bdbbb92cb16db65d939d3e71a8c110afba1d811f588fa4';
+function mgrCodeOk(c) {
+  c = String(c || '');
+  if (process.env.MANAGER_CODE) { const a = Buffer.from(c), b = Buffer.from(process.env.MANAGER_CODE); return a.length === b.length && crypto.timingSafeEqual(a, b); }
+  return crypto.timingSafeEqual(crypto.scryptSync(c, MGR_SALT, 32), Buffer.from(MGR_HASH, 'hex'));
+}
+const isMgr = name => { const u = db.users[String(name || '').toLowerCase()]; return !!(u && u.role === 'manager'); };
+const mgrStreams = new Set();
+function mgrBcast(obj) { const line = 'data: ' + JSON.stringify(obj) + '\n\n'; mgrStreams.forEach(r => r.write(line)); }
+
+// ---- Vídeos ----
+const vcache = new Map();
+function vcacheSet(k, b) {
+  vcache.set(k, b);
+  let tot = 0; vcache.forEach(v => { tot += v.length; });
+  while (tot > 40e6 && vcache.size > 1) { const k0 = vcache.keys().next().value; tot -= vcache.get(k0).length; vcache.delete(k0); }
+}
+async function putVid(name, buf) {
+  if (REDIS) await rcmd([['SET', 'cd:vid:' + name, buf.toString('base64')]]);
+  else fs.writeFileSync(path.join(UPLOADS, name), buf);
+}
+async function getVid(name) {
+  if (vcache.has(name)) return vcache.get(name);
+  let b = null;
+  if (REDIS) { const v = (await rcmd([['GET', 'cd:vid:' + name]]))[0]; b = v ? Buffer.from(v, 'base64') : null; }
+  else { try { b = fs.readFileSync(path.join(UPLOADS, name)); } catch (e) {} }
+  if (b) vcacheSet(name, b);
+  return b;
+}
+function dropVid(url) {
+  const mm = /^\/vid\/([a-f0-9]{32}\.(?:mp4|mov|webm))$/.exec(url || '');
+  if (!mm) return;
+  vcache.delete(mm[1]);
+  if (REDIS) rcmd([['DEL', 'cd:vid:' + mm[1]]]).catch(() => {}); else fs.unlink(path.join(UPLOADS, mm[1]), () => {});
+}
+function dropMedia(m) { if (m) { dropImg(m.img); dropVid(m.vid); } }
+function removeChat(chat) {
+  chat.messages.forEach(dropMedia);
+  bcast(chat.code, { type: 'chatdeleted' });
+  const set = streams[chat.code]; if (set) { set.forEach(r => r.end()); delete streams[chat.code]; }
+  delete db.chats[chat.code]; save();
+}
+function readRaw(req, max) {
+  return new Promise((resolve, reject) => {
+    const parts = []; let n = 0;
+    req.on('data', c => { n += c.length; if (n > max) { reject(new Error('big')); req.destroy(); } else parts.push(c); });
+    req.on('end', () => resolve(Buffer.concat(parts)));
+    req.on('error', reject);
+  });
+}
+async function serveVid(req, p, res) {
+  const mm = /^\/vid\/([a-f0-9]{32}\.(mp4|mov|webm))$/.exec(p);
+  if (!mm) return fail(res, 404, 'No encontrado.');
+  let buf; try { buf = await getVid(mm[1]); } catch (e) { return fail(res, 500, 'Error al leer el vídeo.'); }
+  if (!buf) return fail(res, 404, 'No encontrado.');
+  const type = mm[2] === 'webm' ? 'video/webm' : mm[2] === 'mov' ? 'video/quicktime' : 'video/mp4';
+  const base = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' };
+  const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (rg && (rg[1] || rg[2])) {
+    const a = rg[1] === '' ? Math.max(0, buf.length - +rg[2]) : +rg[1];
+    const z = rg[1] !== '' && rg[2] !== '' ? Math.min(+rg[2], buf.length - 1) : buf.length - 1;
+    if (a >= buf.length || a > z) { res.writeHead(416, { 'Content-Range': 'bytes */' + buf.length }); return res.end(); }
+    res.writeHead(206, Object.assign({ 'Content-Range': 'bytes ' + a + '-' + z + '/' + buf.length, 'Content-Length': z - a + 1 }, base));
+    return res.end(buf.slice(a, z + 1));
+  }
+  res.writeHead(200, Object.assign({ 'Content-Length': buf.length }, base));
+  res.end(buf);
+}
+
 function serveImg(p, res) {
   const mm = /^\/img\/([a-f0-9]{32})\.jpg$/.exec(p);
   if (!mm) return fail(res, 404, 'No encontrado.');
@@ -335,7 +503,10 @@ const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname.startsWith('/api/')) {
     api(req, res, u).catch(() => { if (!res.headersSent) fail(res, 400, 'Petición no válida.'); });
-  } else if (u.pathname.startsWith('/img/')) serveImg(u.pathname, res);
+  } else if (u.pathname === '/' + INDEXNOW_KEY + '.txt') {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end(INDEXNOW_KEY);
+  } else if (u.pathname.startsWith('/vid/')) serveVid(req, u.pathname, res);
+  else if (u.pathname.startsWith('/img/')) serveImg(u.pathname, res);
   else serve(u.pathname, res);
 });
 loadDb().catch(async e => {
@@ -345,5 +516,5 @@ loadDb().catch(async e => {
   REDIS = false;
   db = { users: {}, chats: {}, sessions: {} };
   await loadDb();
-}).then(() => server.listen(PORT, () => console.log('CHAT DGP escuchando en http://localhost:' + PORT + (REDIS ? ' (datos en Redis)' : ' (datos en archivo)'))))
+}).then(() => server.listen(PORT, () => { console.log('CHAT DGP escuchando en http://localhost:' + PORT + (REDIS ? ' (datos en Redis)' : ' (datos en archivo)')); if (process.env.RENDER || process.env.INDEXNOW) setTimeout(pingIndexNow, +process.env.INDEXNOW_DELAY_MS || 15000); }))
   .catch(e => { console.error('No se pudo cargar la base de datos:', e.message); process.exit(1); });

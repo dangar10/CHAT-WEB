@@ -121,6 +121,21 @@ body::after{width:42vmax;height:42vmax;right:-14vmax;bottom:-12vmax;background:r
 #toasts{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:8px;z-index:70;pointer-events:none}
 .toast{background:#14202e;color:#fff;padding:10px 18px;border-radius:14px;font-size:15px;box-shadow:var(--sh);animation:slideup .25s both;max-width:90%}
 #inv{border-color:var(--ac)}
+
+.sm{padding:6px 12px;font-size:13px;border-radius:10px}
+.mgr-card{border:2px solid #7c3aed!important;background:linear-gradient(135deg,rgba(124,58,237,.16),var(--glass))!important}
+.mgr-tag{display:inline-block;background:#7c3aed;color:#fff;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+.badge{background:#e5322d;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-left:6px;display:inline-block}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+.row>div:first-child{flex:1;min-width:150px}
+.row small{display:block;color:var(--tx2)}
+.row .acts{display:flex;gap:6px;flex-wrap:wrap}
+.btn.sm.ok{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff}
+.btn.sm.no{background:transparent;color:var(--err);border:1px solid var(--err)}
+.pend{display:inline-block;background:#f59e0b;color:#2b1d00;border-radius:999px;padding:0 8px;font-size:12px;margin-left:6px}
+.vid{display:block;max-width:100%;max-height:340px;border-radius:10px;margin:4px 0;background:#000}
+.del{float:right;background:none;border:0;font-size:14px;padding:0 4px;cursor:pointer;color:inherit}
+#auth.mgr #regbox,#auth.mgr #loginbox,#auth.mgr #gmgrw{display:none!important}
 </style>
 </head>
 <body>
@@ -156,17 +171,52 @@ body::after{width:42vmax;height:42vmax;right:-14vmax;bottom:-12vmax;background:r
     <p style="margin:18px 0 8px;text-align:center">¿Todavía no tienes cuenta?</p>
     <a class="btn alt" href="#regbox" id="gor">Crear cuenta nueva</a>
   </div>
+  <div id="gmgrw" style="text-align:center;margin:4px 0 14px"><button type="button" class="btn alt sm" id="gmgr">🛡️ Gerente</button></div>
+  <div class="card mgr-card hidden" id="mgrcode">
+    <span class="mgr-tag">🛡️ Acceso de gerente</span>
+    <form id="mcf" method="post" action="/" style="margin-top:10px">
+      <label for="mc">Código de gerente</label>
+      <input id="mc" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" maxlength="20" style="-webkit-text-security:disc" required>
+      <p class="err" id="mce" role="alert"></p>
+      <button class="btn" style="width:100%">Continuar</button>
+    </form>
+    <button type="button" class="btn alt sm" id="mcb" style="margin-top:10px">← Volver</button>
+  </div>
+  <div class="card mgr-card hidden" id="mgrbox">
+    <span class="mgr-tag" id="mtag">🛡️ Iniciar sesión de gerente</span>
+    <form id="mlf" method="post" action="/" style="margin-top:10px">
+      <label for="mn">Nombre de gerente</label><input id="mn" autocomplete="username" maxlength="20" required>
+      <label for="mp">Contraseña</label><input id="mp" type="password" autocomplete="current-password" maxlength="100" required>
+      <p class="err" id="mle" role="alert"></p>
+      <button class="btn" style="width:100%">Entrar como gerente</button>
+    </form>
+    <form id="mrf" method="post" action="/" class="hidden" style="margin-top:10px">
+      <label for="mrn">Elige un nombre de gerente (3 a 20 caracteres)</label><input id="mrn" autocomplete="username" maxlength="20" required>
+      <label for="mrp">Elige una contraseña (mínimo 6 caracteres)</label><input id="mrp" type="password" autocomplete="new-password" maxlength="100" required>
+      <p class="err" id="mre" role="alert"></p>
+      <button class="btn" style="width:100%">Crear cuenta de gerente</button>
+    </form>
+    <p style="margin:14px 0 6px;text-align:center"><button type="button" class="btn alt sm" id="mtog">Crear cuenta de gerente</button></p>
+    <p style="margin:0;text-align:center"><button type="button" class="btn alt sm" id="mbk">← Salir del acceso de gerente</button></p>
+  </div>
   <h2>Cómo funciona</h2>
   <p>Crea una cuenta con tu nombre y una contraseña. Después puedes crear un chat, que recibe un código de 6 caracteres, o entrar en el chat de otra persona escribiendo su código. En los chats puedes enviar mensajes, emojis e imágenes, y dar «me gusta» a las imágenes.</p>
 </section>
 
 <section id="home" class="wrap hidden">
   <div class="top"><h1><span class="logo" aria-hidden="true">💬</span> <span class="gt">CHAT DGP</span></h1><div><span id="hi"></span> <button class="btn alt" id="out">Salir</button></div></div>
+  <div id="mgrpanel" class="card mgr-card hidden">
+    <div class="top"><span class="mgr-tag">🛡️ Menú de gerente</span><button type="button" class="btn alt sm" id="bell">🔔 Notificaciones<span class="badge hidden" id="bellN">0</span></button></div>
+    <div id="notifs" class="hidden"><h3 style="margin:16px 0 2px">Peticiones para crear chats</h3><div id="reqlist"></div></div>
+    <h3 style="margin:16px 0 2px">Todos los chats</h3>
+    <div id="allchats"></div>
+  </div>
   <button class="btn big" id="bc">✨ Crear chat</button>
   <button class="btn big alt" id="bj">🔑 Entrar con un código</button>
 
   <form id="cf" class="card hidden">
     <h2 style="margin-top:0">Crear chat</h2>
+    <p id="cnote" class="hidden">El gerente tiene que aceptar tu chat antes de que puedas usarlo. Mientras tanto aparecerá «en espera» en tu lista.</p>
     <label for="ct">Nombre del chat</label><input id="ct" maxlength="50" required>
     <label for="cd">Descripción (opcional)</label><textarea id="cd" rows="2" maxlength="200"></textarea>
     <label for="cp">Contraseña del chat (opcional: déjala vacía para que entre cualquiera con el código)</label><input id="cp" type="text" maxlength="50" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" style="-webkit-text-security:disc">
@@ -191,6 +241,7 @@ body::after{width:42vmax;height:42vmax;right:-14vmax;bottom:-12vmax;background:r
   <div class="chead">
     <button class="btn alt" id="back" aria-label="Volver">←</button>
     <div class="ct"><h2 id="ctitle"></h2><button type="button" class="mini" id="cmem"></button></div>
+    <button class="ico hidden" id="cdel" aria-label="Borrar chat (gerente)" title="Borrar chat">🗑</button>
     <button class="ico" id="cinv" aria-label="Invitar con un enlace">🔗</button>
     <button class="code" id="ccode" title="Copiar código"></button>
   </div>
@@ -201,10 +252,12 @@ body::after{width:42vmax;height:42vmax;right:-14vmax;bottom:-12vmax;background:r
   <form id="sf" autocomplete="off">
     <button type="button" class="ico" id="be" aria-label="Emojis">😊</button>
     <button type="button" class="ico" id="bi" aria-label="Enviar imagen">📷</button>
+    <button type="button" class="ico" id="bv" aria-label="Enviar vídeo">🎬</button>
     <input id="st" maxlength="1000" placeholder="Escribe un mensaje" autocomplete="off" aria-label="Mensaje">
     <button class="btn">Enviar</button>
   </form>
   <input type="file" id="fi" accept="image/*" hidden>
+  <input type="file" id="fv" accept="video/*" hidden>
 </section>
 
 <canvas id="cfx" aria-hidden="true"></canvas>
@@ -247,6 +300,8 @@ document.addEventListener('pointerdown', function (e) {
   setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 650);
 });
 function avColor(n) { var h = 0, i; for (i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) % 360; return 'hsl(' + h + ',60%,42%)'; }
+var isMgr = false, mgrCode = '', mes = null, pollT = null;
+function mk(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }
 var token = null, me = null, es = null, curCode = null, seen = {}, names = [], stick = true;
 try { token = localStorage.getItem('charlas_t'); } catch (e) {}
 
@@ -264,12 +319,12 @@ function api(path, method, body) {
 function view(id) { ['auth', 'home', 'chat'].forEach(function (v) { Q('#' + v).classList.toggle('hidden', v !== id); }); }
 function closeStream() { if (es) { es.close(); es = null; } }
 function setSession(r) {
-  token = r.token; me = r.name;
+  token = r.token; me = r.name; isMgr = r.role === 'manager';
   try { localStorage.setItem('charlas_t', token); } catch (e) {}
   goHome();
 }
 function logout() {
-  closeStream();
+  closeStream(); isMgr = false; clearTimeout(pollT); if (mes) { mes.close(); mes = null; }
   token = null; me = null;
   try { localStorage.removeItem('charlas_t'); } catch (e) {}
   view('auth'); location.hash = '#loginbox';
@@ -295,32 +350,92 @@ function toggle(id) {
 }
 Q('#bc').onclick = function () { toggle('cf'); Q('#cp').value = ''; };
 Q('#bj').onclick = function () { toggle('jf'); Q('#jp').value = ''; };
+function armDelete(btn, fn) {
+  if (btn.dataset.armed) { fn(); return; }
+  btn.dataset.armed = '1'; var old = btn.textContent; btn.textContent = '¿Seguro? Toca otra vez';
+  setTimeout(function () { delete btn.dataset.armed; btn.textContent = old; }, 3500);
+}
 function goHome() {
   closeStream(); curCode = null;
-  Q('#hi').textContent = me || '';
+  Q('#hi').textContent = (me || '') + (isMgr ? ' 🛡️ Gerente' : '');
+  Q('#mgrpanel').classList.toggle('hidden', !isMgr);
+  Q('#cnote').classList.toggle('hidden', isMgr);
   view('home');
   if (pending) {
     var pc = pending; pending = null; try { sessionStorage.removeItem('charlas_p'); } catch (e) {}
     api('/join', 'POST', { code: pc }).then(function (r) { confetti(); openChat(r.chat.code); })
       .catch(function (err) { Q('#jc').value = pc; Q('#jf').classList.remove('hidden'); toast(err.message); });
   }
+  loadList();
+  if (isMgr) { loadAdmin(); openMgrStream(); }
+}
+function loadList() {
+  clearTimeout(pollT);
   api('/chats').then(function (r) {
     var ul = Q('#list'); ul.innerHTML = '';
     Q('#none').classList.toggle('hidden', r.chats.length > 0);
+    var waiting = false;
     r.chats.forEach(function (c, i) {
-      var li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('small');
+      var li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('small'), wait = c.status === 'pending';
+      if (wait) waiting = true;
       li.style.setProperty('--i', i);
-      b.textContent = (c.locked ? '🔒 ' : '💬 ') + c.title;
-      s.textContent = 'Código ' + c.code + ' · ' + c.members + (c.members === 1 ? ' miembro' : ' miembros');
-      b.appendChild(s); b.onclick = function () { openChat(c.code); };
+      b.textContent = (wait ? '⏳ ' : c.locked ? '🔒 ' : '💬 ') + c.title;
+      s.textContent = wait ? 'En espera: el gerente tiene que aceptarlo' : 'Código ' + c.code + ' · ' + c.members + (c.members === 1 ? ' miembro' : ' miembros');
+      b.appendChild(s);
+      if (wait) li.style.opacity = '.65';
+      b.onclick = function () { if (wait) toast('⏳ Este chat está en espera: no podrás usarlo hasta que el gerente lo acepte.'); else openChat(c.code); };
       li.appendChild(b); ul.appendChild(li);
+    });
+    if (waiting) pollT = setTimeout(function () { if (!Q('#home').classList.contains('hidden')) loadList(); }, 8000);
+  }).catch(function (err) { if (err.status === 401) logout(); });
+}
+function admAct(path, msg) { api(path, 'POST', {}).then(function () { toast(msg); loadAdmin(); }).catch(function (err) { toast(err.message); }); }
+function loadAdmin() {
+  api('/admin/chats').then(function (r) {
+    var all = Q('#allchats'), rq = Q('#reqlist'); all.innerHTML = ''; rq.innerHTML = '';
+    var pend = r.chats.filter(function (c) { return c.status === 'pending'; });
+    Q('#bellN').textContent = pend.length; Q('#bellN').classList.toggle('hidden', !pend.length);
+    if (!pend.length) rq.appendChild(mk('p', '', 'No hay peticiones pendientes.'));
+    pend.forEach(function (c) {
+      var row = mk('div', 'row'), t = mk('div'), a = mk('div', 'acts');
+      t.appendChild(mk('b', '', c.owner)); t.appendChild(document.createTextNode(' quiere crear el chat «' + c.title + '»'));
+      t.appendChild(mk('small', '', 'Código ' + c.code));
+      var ok = mk('button', 'btn sm ok', '✅ Aceptar'), no = mk('button', 'btn sm no', '❌ Rechazar');
+      ok.type = no.type = 'button';
+      ok.onclick = function () { admAct('/admin/chats/' + c.code + '/approve', '✅ Chat aceptado'); };
+      no.onclick = function () { admAct('/admin/chats/' + c.code + '/reject', '❌ Chat rechazado y borrado'); };
+      a.appendChild(ok); a.appendChild(no); row.appendChild(t); row.appendChild(a); rq.appendChild(row);
+    });
+    if (!r.chats.length) all.appendChild(mk('p', '', 'Todavía no se ha creado ningún chat.'));
+    r.chats.forEach(function (c) {
+      var row = mk('div', 'row'), t = mk('div'), a = mk('div', 'acts'), b = mk('b', '', c.title);
+      if (c.status === 'pending') b.appendChild(mk('span', 'pend', 'en espera'));
+      t.appendChild(b); t.appendChild(mk('small', '', 'Código ' + c.code + ' · de ' + c.owner + ' · ' + c.members + ' miembros · ' + c.messages + ' mensajes'));
+      var en = mk('button', 'btn sm', 'Entrar'), de = mk('button', 'btn sm no', '🗑 Borrar');
+      en.type = de.type = 'button';
+      en.onclick = function () { openChat(c.code); };
+      de.onclick = function () { armDelete(de, function () { admAct('/admin/chats/' + c.code + '/delete', '🗑 Chat borrado'); }); };
+      a.appendChild(en); a.appendChild(de); row.appendChild(t); row.appendChild(a); all.appendChild(row);
     });
   }).catch(function (err) { if (err.status === 401) logout(); });
 }
+function openMgrStream() {
+  if (mes) return;
+  mes = new EventSource('/api/admin/stream?token=' + encodeURIComponent(token));
+  mes.onmessage = function (ev) {
+    var e; try { e = JSON.parse(ev.data); } catch (x) { return; }
+    if (e.type === 'request') { toast('🔔 ' + e.chat.owner + ' quiere crear el chat «' + e.chat.title + '»'); loadAdmin(); }
+  };
+}
+Q('#bell').onclick = function () { Q('#notifs').classList.toggle('hidden'); };
 Q('#cf').onsubmit = function (e) {
   e.preventDefault();
   api('/chats', 'POST', { title: Q('#ct').value, description: Q('#cd').value, password: Q('#cp').value })
-    .then(function (r) { Q('#cf').reset(); Q('#cf').classList.add('hidden'); confetti(); openChat(r.chat.code); })
+    .then(function (r) {
+      Q('#cf').reset(); Q('#cf').classList.add('hidden');
+      if (r.chat.status === 'pending') { toast('📨 Enviado al gerente. Tu chat aparecerá «en espera» hasta que lo acepte.'); loadList(); }
+      else { confetti(); openChat(r.chat.code); }
+    })
     .catch(function (err) { Q('#ce').textContent = err.message; });
 };
 Q('#jf').onsubmit = function (e) {
@@ -375,23 +490,38 @@ function addMsg(m, quiet) {
   d.className = 'msg' + (m.user === me ? ' me' : '') + (quiet ? ' old' : '');
   d.dataset.id = m.id;
   var av = document.createElement('span'); av.className = 'av'; av.style.background = avColor(m.user); av.textContent = m.user.charAt(0).toUpperCase(); n.appendChild(av); n.appendChild(document.createTextNode(m.user)); h.textContent = fmtTime(m.t); n.appendChild(h); d.appendChild(n);
-  if (m.img) {
-    var w = document.createElement('div'), im = document.createElement('img'), tm = null;
-    w.className = 'picwrap'; im.className = 'pic'; im.alt = 'Imagen enviada por ' + m.user; im.src = m.img;
-    im.onload = function () { if (stick) scrollEnd(); };
-    im.onclick = function () {
-      if (tm) { clearTimeout(tm); tm = null; like(m.id); burst(w); return; }
-      tm = setTimeout(function () { tm = null; zoom(m.img); }, 300);
-    };
-    w.appendChild(im); d.appendChild(w);
+  if (isMgr) {
+    var dbt = mk('button', 'del', '🗑'); dbt.type = 'button'; dbt.setAttribute('aria-label', 'Borrar mensaje');
+    dbt.onclick = function () { armDelete(dbt, function () { api('/admin/chats/' + curCode + '/messages/' + m.id + '/delete', 'POST', {}).catch(function (err) { toast(err.message); }); }); };
+    n.appendChild(dbt);
+  }
+  if (m.img || m.vid) {
+    var w = document.createElement('div'), tm = null;
+    w.className = 'picwrap';
+    if (m.img) {
+      var im = document.createElement('img');
+      im.className = 'pic'; im.alt = 'Imagen enviada por ' + m.user; im.src = m.img;
+      im.onload = function () { if (stick) scrollEnd(); };
+      im.onclick = function () {
+        if (tm) { clearTimeout(tm); tm = null; like(m.id); burst(w); return; }
+        tm = setTimeout(function () { tm = null; zoom(m.img); }, 300);
+      };
+      w.appendChild(im);
+    } else {
+      var vd = document.createElement('video');
+      vd.className = 'vid'; vd.controls = true; vd.setAttribute('playsinline', ''); vd.preload = 'metadata'; vd.src = m.vid;
+      vd.onloadedmetadata = function () { if (stick) scrollEnd(); };
+      w.appendChild(vd);
+    }
+    d.appendChild(w);
     var lb = document.createElement('button'); lb.type = 'button'; lb.className = 'like';
     lb.onclick = function () { like(m.id); };
     d.appendChild(lb); setLike(d, m.likes || []);
-    var b0 = lb; b0.classList.remove('beat');
+    lb.classList.remove('beat');
   }
   if (m.text) {
     var t = document.createElement('span'); t.className = 'txt' + (bigEmoji(m.text) ? ' big' : ''); t.textContent = m.text;
-    if (m.img) d.appendChild(document.createElement('br'));
+    if (m.img || m.vid) d.appendChild(document.createElement('br'));
     d.appendChild(t);
   }
   seen[m.id] = d; box.appendChild(d);
@@ -413,7 +543,7 @@ function openChat(code) {
     closeStream();
     curCode = r.chat.code; seen = {}; names = r.chat.memberNames || [];
     Q('#ctitle').textContent = r.chat.title; Q('#ccode').textContent = r.chat.code;
-    showMembers();
+    showMembers(); Q('#cdel').classList.toggle('hidden', !isMgr);
     Q('#memlist').classList.add('hidden'); Q('#emo').classList.add('hidden'); Q('#sstat').textContent = '';
     Q('#msgs').innerHTML = '';
     r.messages.forEach(function (m) { addMsg(m, true); });
@@ -425,6 +555,8 @@ function openChat(code) {
       var e; try { e = JSON.parse(ev.data); } catch (x) { return; }
       if (e.type === 'msg') addMsg(e.msg, false);
       else if (e.type === 'like') updateLikes(e.id, e.likes);
+      else if (e.type === 'del') { var el = seen[e.id]; if (el && el.parentNode) el.parentNode.removeChild(el); delete seen[e.id]; }
+      else if (e.type === 'chatdeleted') { toast('🗑 Este chat ha sido eliminado por el gerente.'); goHome(); }
       else if (e.type === 'join') {
         if (names.indexOf(e.user) < 0) names.push(e.user);
         showMembers(); sysMsg('🎉 ' + e.user + ' se ha unido al chat');
@@ -434,6 +566,12 @@ function openChat(code) {
   }).catch(function (err) { if (err.status === 401) logout(); else toast(err.message); });
 }
 Q('#back').onclick = goHome;
+Q('#cdel').onclick = function () {
+  var b = Q('#cdel'), code = curCode;
+  if (b.dataset.armed) { api('/admin/chats/' + code + '/delete', 'POST', {}).then(function () { toast('🗑 Chat borrado'); goHome(); }).catch(function (err) { toast(err.message); }); return; }
+  b.dataset.armed = '1'; toast('Toca otra vez 🗑 para borrar este chat para siempre.');
+  setTimeout(function () { delete b.dataset.armed; }, 3500);
+};
 Q('#cinv').onclick = function () {
   var url = location.origin + '/#c=' + curCode;
   if (navigator.share) navigator.share({ title: 'CHAT DGP', text: 'Únete a mi chat en CHAT DGP con el código ' + curCode, url: url }).catch(function () {});
@@ -506,9 +644,59 @@ Q('#fi').onchange = function () {
     .catch(function (err) { stat(''); toast(err.message); });
 };
 
+Q('#bv').onclick = function () { Q('#fv').click(); };
+Q('#fv').onchange = function () {
+  var f = this.files && this.files[0]; this.value = '';
+  if (!f) return;
+  if (f.size > 5 * 1024 * 1024) { toast('🎬 El vídeo pesa demasiado (máximo 5 MB, unos 10 a 15 segundos). Prueba con uno más corto.'); return; }
+  var cap = Q('#st').value.trim(), x = new XMLHttpRequest();
+  x.open('POST', '/api/chats/' + curCode + '/videos');
+  x.setRequestHeader('Authorization', 'Bearer ' + token);
+  x.setRequestHeader('Content-Type', 'application/octet-stream');
+  x.setRequestHeader('X-Caption', encodeURIComponent(cap));
+  x.upload.onprogress = function (e) { if (e.lengthComputable) stat('Subiendo vídeo… ' + Math.round(e.loaded * 100 / e.total) + '%'); };
+  x.onload = function () {
+    stat('');
+    if (x.status === 200) Q('#st').value = '';
+    else { var msg = 'No se pudo subir el vídeo.'; try { msg = JSON.parse(x.responseText).error || msg; } catch (e) {} toast(msg); }
+  };
+  x.onerror = function () { stat(''); toast('No se pudo subir el vídeo. Revisa tu conexión.'); };
+  stat('Subiendo vídeo… 0%'); x.send(f);
+};
+
+/* Gerente */
+Q('#gmgr').onclick = function () {
+  Q('#auth').classList.add('mgr'); Q('#mgrcode').classList.remove('hidden'); Q('#mgrbox').classList.add('hidden');
+  Q('#mc').value = ''; Q('#mce').textContent = '';
+};
+function leaveMgr() { mgrCode = ''; Q('#auth').classList.remove('mgr'); Q('#mgrcode').classList.add('hidden'); Q('#mgrbox').classList.add('hidden'); }
+Q('#mcb').onclick = leaveMgr; Q('#mbk').onclick = leaveMgr;
+Q('#mcf').onsubmit = function (e) {
+  e.preventDefault();
+  var c = Q('#mc').value.trim(), er = Q('#mce');
+  er.style.color = 'var(--tx2)'; er.textContent = 'Comprobando…';
+  api('/manager/check', 'POST', { code: c }).then(function () {
+    mgrCode = c; er.textContent = ''; Q('#mc').value = ''; Q('#mgrcode').classList.add('hidden'); Q('#mgrbox').classList.remove('hidden');
+  }).catch(function (err) { er.style.color = 'var(--err)'; er.textContent = err.message; });
+};
+Q('#mtog').onclick = function () {
+  var reg = Q('#mrf').classList.contains('hidden');
+  Q('#mrf').classList.toggle('hidden', !reg); Q('#mlf').classList.toggle('hidden', reg);
+  Q('#mtog').textContent = reg ? 'Ya tengo cuenta de gerente' : 'Crear cuenta de gerente';
+  Q('#mtag').textContent = reg ? '🛡️ Crear cuenta de gerente' : '🛡️ Iniciar sesión de gerente';
+};
+function sendMgr(path, n, p, errId) {
+  var er = Q(errId); er.style.color = 'var(--tx2)'; er.textContent = 'Conectando…';
+  api(path, 'POST', { code: mgrCode, name: Q(n).value, password: Q(p).value }).then(function (r) {
+    er.textContent = ''; Q(p).value = ''; leaveMgr(); setSession(r); confetti();
+  }).catch(function (err) { er.style.color = 'var(--err)'; er.textContent = err.message; if (err.status === 403) leaveMgr(); });
+}
+Q('#mlf').onsubmit = function (e) { e.preventDefault(); sendMgr('/manager/login', '#mn', '#mp', '#mle'); };
+Q('#mrf').onsubmit = function (e) { e.preventDefault(); sendMgr('/manager/register', '#mrn', '#mrp', '#mre'); };
+
 /* Arranque */
 if (token) {
-  api('/me').then(function (r) { me = r.name; goHome(); }).catch(function () { logout(); });
+  api('/me').then(function (r) { me = r.name; isMgr = r.role === 'manager'; goHome(); }).catch(function () { logout(); });
 } else { view('auth'); if (pending) { Q('#inv').textContent = '💌 Te han invitado a un chat (código ' + pending + '). Entra o crea tu cuenta para unirte.'; Q('#inv').classList.remove('hidden'); } }
 dbg(' · listo');
 })();
